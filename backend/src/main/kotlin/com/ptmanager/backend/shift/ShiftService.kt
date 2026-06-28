@@ -1,10 +1,16 @@
 package com.ptmanager.backend.shift
 
+import com.ptmanager.backend.common.access.WorkplaceAccessGuard
 import com.ptmanager.backend.domain.AttendanceStatus
+import com.ptmanager.backend.domain.NotificationType
 import com.ptmanager.backend.domain.Shift
+import com.ptmanager.backend.notification.NotificationService
 import com.ptmanager.backend.repository.ShiftRepository
+import com.ptmanager.backend.repository.UserRepository
+import org.springframework.http.HttpStatus
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.server.ResponseStatusException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -14,6 +20,9 @@ import java.util.NoSuchElementException
 @Service
 class ShiftService(
     private val shiftRepository: ShiftRepository,
+    private val userRepository: UserRepository,
+    private val notificationService: NotificationService,
+    private val accessGuard: WorkplaceAccessGuard,
 ) {
 
     fun findShifts(
@@ -23,6 +32,17 @@ class ShiftService(
         to: LocalDate?,
         status: AttendanceStatus?,
     ): List<Shift> {
+        if (workplaceId != null) {
+            accessGuard.requireMemberOf(workplaceId)
+        }
+        if (employeeId != null && employeeId != accessGuard.currentUserId()) {
+            val target = userRepository.findById(employeeId)
+                .orElseThrow { NoSuchElementException("User not found.") }
+            accessGuard.requireMemberOf(
+                target.workplaceId
+                    ?: throw ResponseStatusException(HttpStatus.FORBIDDEN, "해당 직원에 접근 권한이 없습니다."),
+            )
+        }
         val base = when {
             employeeId != null ->
                 shiftRepository.findByEmployeeIdOrderByWorkDateAscStartTimeAsc(employeeId)
@@ -35,9 +55,12 @@ class ShiftService(
         return if (status == null) base else base.filter { it.attendanceStatus == status }
     }
 
-    fun getShift(id: Long): Shift =
-        shiftRepository.findById(id)
+    fun getShift(id: Long): Shift {
+        val shift = shiftRepository.findById(id)
             .orElseThrow { NoSuchElementException("Shift not found.") }
+        accessGuard.requireMemberOf(shift.workplaceId)
+        return shift
+    }
 
     @Transactional
     fun create(
@@ -46,8 +69,9 @@ class ShiftService(
         workDate: LocalDate,
         startTime: LocalTime,
         endTime: LocalTime,
-    ): Shift =
-        shiftRepository.save(
+    ): Shift {
+        accessGuard.requireMemberOf(workplaceId)
+        val shift = shiftRepository.save(
             Shift(
                 workplaceId = workplaceId,
                 employeeId = employeeId,
@@ -56,6 +80,9 @@ class ShiftService(
                 endTime = endTime,
             ),
         )
+        notifyScheduleChanged(shift, "새 근무가 편성되었습니다.")
+        return shift
+    }
 
     @Transactional
     fun update(
@@ -70,7 +97,9 @@ class ShiftService(
         workDate?.let { shift.workDate = it }
         startTime?.let { shift.startTime = it }
         endTime?.let { shift.endTime = it }
-        return shiftRepository.save(shift)
+        val saved = shiftRepository.save(shift)
+        notifyScheduleChanged(saved, "근무 편성이 변경되었습니다.")
+        return saved
     }
 
     @Transactional
@@ -80,9 +109,13 @@ class ShiftService(
     }
 
     @Transactional
-    fun checkIn(shiftId: Long): Shift {
+    fun checkIn(shiftId: Long, currentUserId: Long, qrToken: String): Shift {
         val shift = getShift(shiftId)
-        require(shift.checkedInAt == null) { "Shift is already checked in." }
+        if (shift.employeeId != currentUserId) {
+            throw ResponseStatusException(HttpStatus.FORBIDDEN, "본인 근무만 출근 체크할 수 있습니다.")
+        }
+        validateQrToken(shift, qrToken)
+        require(shift.checkedInAt == null) { "이미 출근 처리된 근무입니다." }
 
         val now = Instant.now()
         shift.checkedInAt = now
@@ -94,5 +127,26 @@ class ShiftService(
             if (now.isAfter(scheduledStart)) AttendanceStatus.LATE else AttendanceStatus.PRESENT
 
         return shiftRepository.save(shift)
+    }
+
+    private fun notifyScheduleChanged(shift: Shift, message: String) {
+        notificationService.notify(
+            shift.employeeId,
+            NotificationType.SCHEDULE_CHANGED,
+            message,
+            targetType = "SHIFT",
+            targetId = shift.id,
+        )
+    }
+
+    /**
+     * 매장 QR 토큰 검증. 형식 `wp{workplaceId}:{epochSeconds}:{signature}`.
+     * 현재는 형식·매장 일치만 확인한다. (TODO: HMAC 서명 검증 + 시간 윈도우)
+     */
+    private fun validateQrToken(shift: Shift, qrToken: String) {
+        val parts = qrToken.split(":")
+        require(parts.size == 3 && parts[0] == "wp${shift.workplaceId}") {
+            "유효하지 않은 QR 토큰입니다."
+        }
     }
 }
