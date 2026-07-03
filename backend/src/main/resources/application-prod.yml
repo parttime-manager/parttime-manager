@@ -14,8 +14,14 @@ spring:
       connection-timeout: 10000              # 풀 대기 최대 10초
       max-lifetime: 1800000                  # 커넥션 최대 수명 30분
   jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
     hibernate:
       ddl-auto: none
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: false
+    show-sql: false
     open-in-view: false
   flyway:
     enabled: true
