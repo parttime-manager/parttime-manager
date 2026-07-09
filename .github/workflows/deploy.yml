@@ -1,0 +1,42 @@
+name: Deploy backend
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency: production-backend
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Verify and package
+        run: |
+          bash .github/scripts/test_deploy.sh
+          ./shared/gradlew -p shared test
+          ./backend/gradlew -p backend check bootJar
+          python3 .github/scripts/check_api_contract.py .
+      - name: Install and verify
+        env:
+          HOST: ${{ secrets.EC2_HOST }}
+          KEY: ${{ secrets.EC2_SSH_KEY }}
+          HOST_KEYS: ${{ secrets.EC2_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$HOST" =~ ^[a-zA-Z0-9.-]+$ ]]
+          printf '%s\n' "$KEY" > "$RUNNER_TEMP/key"
+          printf '%s\n' "$HOST_KEYS" > "$RUNNER_TEMP/known_hosts"
+          opts=(-i "$RUNNER_TEMP/key" -o BatchMode=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts")
+          jar=$(find backend/build/libs -name '*.jar' ! -name '*-plain.jar')
+          test -s "$jar"
+          scp "${opts[@]}" "$jar" "ubuntu@$HOST:ptmanager-incoming.jar"
+          ssh "${opts[@]}" "ubuntu@$HOST" 'bash -se' < .github/scripts/deploy.sh

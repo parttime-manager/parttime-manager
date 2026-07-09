@@ -13,3 +13,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PTManagerBackend"
+includeBuild("../shared")

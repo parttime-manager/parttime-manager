@@ -1,0 +1,2 @@
+# Historical JWT unit-test fixture, replaced with a generated key.
+54df22933754fa4b2523dbffa4246ecfa68f86ae:backend/src/test/kotlin/com/ptmanager/backend/config/JwtTokenProviderTest.kt:generic-api-key:13

@@ -1,0 +1,16 @@
+[tools]
+java = "temurin-21"
+
+[tasks.dev]
+description = "개발용 DB 설정 확인 후 실행"
+run = "./gradlew bootRun"
+
+[tasks.build]
+run = "./gradlew bootJar"
+
+[tasks.test]
+run = "./gradlew test"
+
+[tasks.check]
+description = "Gradle 기본 검사"
+run = "./gradlew check"

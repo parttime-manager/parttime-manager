@@ -1,0 +1,15 @@
+[tools]
+java = "temurin-21"
+
+[tasks.build]
+run = "./gradlew assembleDebug"
+
+[tasks.lint]
+run = "./gradlew lintDebug"
+
+[tasks.test]
+run = "./gradlew testDebugUnitTest"
+
+[tasks.check]
+description = "기본 검사"
+run = [{ task = "test" }, { task = "lint" }]
