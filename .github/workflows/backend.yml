@@ -1,0 +1,96 @@
+name: Backend CI
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'shared/**'
+      - 'backend/**'
+      - 'docs/api/openapi.json'
+      - 'android-app/common/src/data/ApiService.kt'
+      - 'android-app/common/src/data/Network.kt'
+      - '.github/scripts/check_api_contract.py'
+      - '.github/workflows/backend.yml'
+      - 'mise.toml'
+  push:
+    branches: [main, develop]
+    paths:
+      - 'shared/**'
+      - 'backend/**'
+      - 'docs/api/openapi.json'
+      - 'android-app/common/src/data/ApiService.kt'
+      - 'android-app/common/src/data/Network.kt'
+      - '.github/scripts/check_api_contract.py'
+      - '.github/workflows/backend.yml'
+      - 'mise.toml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: backend
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Test shared Kotlin module
+        working-directory: .
+        run: ./shared/gradlew -p shared test --no-daemon
+
+      - name: Build & test (H2 + Testcontainers PostgreSQL 18.7 + OpenAPI snapshot)
+        run: ./gradlew build --no-daemon
+
+      - name: Verify Android Retrofit ↔ OpenAPI contract
+        working-directory: .
+        run: python3 .github/scripts/check_api_contract.py .
+
+  # 운영은 PostgreSQL + Flyway로 마이그레이션한다. 독립 Flyway CLI 실행으로도 SQL 문법·순서를 이중 검증한다.
+  migrations:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: ptmanager
+          POSTGRES_USER: ptmanager
+          POSTGRES_PASSWORD: ptmanager
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ptmanager"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Apply Flyway migrations on PostgreSQL
+        run: |
+          docker run --rm --network host \
+            -v "${{ github.workspace }}/backend/src/main/resources/db/migration:/flyway/sql" \
+            flyway/flyway:11.7.2 \
+            -url=jdbc:postgresql://localhost:5432/ptmanager \
+            -user=ptmanager -password=ptmanager \
+            -connectRetries=10 \
+            migrate
