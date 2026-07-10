@@ -57,7 +57,10 @@ class CleanArchitectureTest {
                             targetLayer != "api" || layer == "domain" || layer == "api"
                         layer == "api" -> targetLayer != "api"
                         layer == "domain" -> targetLayer !in setOf("api", "domain")
+                        layer.startsWith("application") -> targetLayer == "adapter"
                         layer.startsWith("adapter.inbound") -> ".adapter.out." in line
+                        layer.startsWith("adapter.out.") && targetLayer == "adapter" ->
+                            ".adapter.inbound." in line || (".adapter.out." in line && !line.contains(".$layer."))
                         else -> false
                     }
                 }
@@ -66,7 +69,8 @@ class CleanArchitectureTest {
                     pkg.startsWith("modules.") && "com.ptmanager.backend.configuration." in line -> true
                     layer.startsWith("adapter.inbound") && "@Transactional" in line -> true
                     layer == "api" && ("org.springframework." in line || "jakarta.persistence." in line) -> true
-                    layer.startsWith("application") && "jakarta.persistence." in line -> true
+                    layer.startsWith("application") &&
+                        ("jakarta.persistence." in line || "org.springframework.data.jpa." in line) -> true
                     inward -> listOf("io.opentelemetry.", "io.micrometer.")
                         .any { it in line }
                     else -> false

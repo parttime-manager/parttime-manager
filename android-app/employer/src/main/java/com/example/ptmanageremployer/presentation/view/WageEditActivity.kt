@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -22,8 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.UpdateWageRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -33,7 +31,7 @@ class WageEditActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val employeeId = intent.getLongExtra(EXTRA_EMPLOYEE_ID, -1L)
-        val workplaceId = TokenStore.workplaceId
+        val workplaceId = AppDeps.session.workplaceId
         if (employeeId <= 0 || workplaceId <= 0) {
             finish()
             return
@@ -65,7 +63,7 @@ class WageEditActivity : ComponentActivity() {
                                 saving = true
                                 scope.launch {
                                     try {
-                                        Network.api.updateMemberWage(workplaceId, employeeId, UpdateWageRequest(value))
+                                        AppDeps.workplaces.updateMemberWage(workplaceId, employeeId, UpdateWageRequest(value))
                                         toast("시급을 저장했어요")
                                         setResult(RESULT_OK)
                                         finish()

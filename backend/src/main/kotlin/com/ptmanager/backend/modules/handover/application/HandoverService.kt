@@ -3,7 +3,7 @@ package com.ptmanager.backend.modules.handover.application
 import com.ptmanager.backend.common.BusinessError
 import com.ptmanager.backend.common.BusinessException
 import com.ptmanager.backend.common.orNotFound
-import com.ptmanager.backend.modules.handover.adapter.out.persistence.HandoverNoteRepository
+import com.ptmanager.backend.modules.handover.application.port.out.HandoverNotePort
 import com.ptmanager.backend.modules.handover.domain.HandoverCategory
 import com.ptmanager.backend.modules.handover.domain.HandoverNote
 import com.ptmanager.backend.modules.identity.api.Accounts
@@ -13,7 +13,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class HandoverService(
-    private val handoverNoteRepository: HandoverNoteRepository,
+    private val handoverNoteRepository: HandoverNotePort,
     private val accounts: Accounts,
     private val accessGuard: WorkplaceAccessGuard,
 ) {

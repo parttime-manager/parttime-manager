@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.lifecycle.ViewModelProvider
 import com.example.ptmanageremployer.presentation.viewmodel.CorrectionViewModel
@@ -34,10 +34,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.Extras
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.shiftTimeRange
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.ShiftDto
 import com.example.ptmanageremployer.domain.model.UpdateShiftRequest
 import com.example.ptmanageremployer.domain.model.UserDto
@@ -62,7 +58,7 @@ class ShiftDetailActivity : ComponentActivity() {
             LaunchedEffect(shiftId, reloadTick) {
                 if (shiftId <= 0) return@LaunchedEffect
                 try {
-                    shift = Network.api.getShift(shiftId)
+                    shift = AppDeps.shifts.getShift(shiftId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
@@ -81,7 +77,7 @@ class ShiftDetailActivity : ComponentActivity() {
                         onConfirm = {
                             scope.launch {
                                 try {
-                                    Network.api.deleteShift(shiftId)
+                                    AppDeps.shifts.deleteShift(shiftId)
                                     toast("근무를 삭제했어요")
                                     finish()
                                 } catch (cancelled: CancellationException) {
@@ -151,7 +147,7 @@ class ShiftDetailActivity : ComponentActivity() {
                     onPicked = { start, end ->
                         scope.launch {
                             try {
-                                Network.api.updateShift(
+                                AppDeps.shifts.updateShift(
                                     shiftId,
                                     UpdateShiftRequest(empId, s?.workDate, start, end),
                                 )
@@ -183,11 +179,11 @@ class ShiftDetailActivity : ComponentActivity() {
                                 text = "근무 수정",
                                 modifier = Modifier.weight(1.5f),
                                 onClick = {
-                                    val workplaceId = TokenStore.workplaceId
+                                    val workplaceId = AppDeps.session.workplaceId
                                     if (workplaceId <= 0) return@PtmPrimaryButton
                                     scope.launch {
                                         val loaded = runCatching {
-                                            Network.api.getMembers(workplaceId, role = "EMPLOYEE")
+                                            AppDeps.workplaces.getMembers(workplaceId, role = "EMPLOYEE")
                                         }.getOrNull()
                                         if (loaded.isNullOrEmpty()) {
                                             toast("편성할 알바가 없습니다.")

@@ -4,6 +4,15 @@
 
 ## 아키텍처와 경계
 
+```mermaid
+flowchart LR
+    E[직원 앱] --> API[Spring Boot API]
+    M[사장 앱] --> API
+    API --> DB[(PostgreSQL 또는 로컬 H2)]
+    API -.-> F[FCM 알림]
+    API -.-> S[S3 첨부파일]
+```
+
 API·DB·앱 ID·저장소 키를 유지하며 백엔드(`com.ptmanager.backend`)는 모듈러 모놀리스, Android는 MVVM·클린 아키텍처로 패키지를 분리한다.
 
 ### 근무 계산 코어
@@ -25,7 +34,7 @@ API·DB·앱 ID·저장소 키를 유지하며 백엔드(`com.ptmanager.backend`
 | `notice` | 공지, 첨부, 미확인 판정 | `identity`, `notification` |
 | `handover` | 인수인계 작성·조회·삭제 | `identity` |
 
-각 모듈 내부에서는 `adapter/inbound/web`이 `application`을 호출한다. 서비스는 `domain`과 `adapter/out/persistence`의 Spring Data `JpaRepository`를 직접 사용한다(구현이 둘 이상인 `StorageService`·`PushSender`만 포트 인터페이스 유지). 근태는 근무와 같은 행에 저장하므로 `shift`가 함께 관리한다. 급여 집계는 다른 모듈의 조회 결과만 사용한다.
+각 모듈 내부에서는 `adapter/inbound/web`이 `application`을 호출하고, `application`은 `domain`과 `application/port/out`의 포트 인터페이스(저장소 `*Port`, 보안 `TokenProvider`·`CurrentUserProvider`, `StorageService`, `PushSender`)에만 의존한다. 영속성·보안·외부 연동 구현체는 `adapter/out`에 두고 Spring DI로 주입한다. 근태는 근무와 같은 행에 저장하므로 `shift`가 함께 관리한다. 급여 집계는 다른 모듈의 조회 결과만 사용한다.
 
 대타를 승인할 때 `swap`은 조건부 상태 갱신 후 `Shifts.reassign`으로 근무자를 변경한다. 근무를 삭제할 때 `shift`가 먼저 `ShiftDeleting` 이벤트를 발행한다. `swap`은 같은 트랜잭션에서 대기 요청이 있으면 삭제를 중단하고, 없으면 종료된 요청과 지원을 정리한다. 알림은 업무 변경과 함께 저장하고 푸시는 커밋 후에 보낸다.
 
@@ -35,11 +44,11 @@ API·DB·앱 ID·저장소 키를 유지하며 백엔드(`com.ptmanager.backend`
 
 | 패키지 | 책임 |
 | --- | --- |
-| `domain/model` | 도메인 모델 |
-| `data` | Retrofit·OkHttp(`Network.api`), 세션(`TokenStore`)·포맷·푸시 구현 |
-| `presentation/{view,viewmodel}` | Jetpack Compose 화면·Material 3 테마·Navigation Compose 탐색, `Network.api` 직접 호출 및 상태가 있는 `NotificationsViewModel`·`CorrectionViewModel` |
+| `domain/{model,repository}` | 순수 도메인 모델·근무/편성 계산(`WorkCalculations`, 사장 `Planning`)과 저장소·세션·푸시·오류 매핑·내보내기 포트(`AppDeps`, 사장 `EmployerDeps`) |
+| `data` | Retrofit·OkHttp(`Network.api`), `data/repository` 원격 구현체(`RemotePtManagerRepository`, `DataDependencies`), 세션(`TokenStore`)·푸시(`Push`)·XLSX(`XlsxWorkbookExporter`) 구현 |
+| `presentation/{view,viewmodel}` | Jetpack Compose 화면·Material 3 테마·Navigation Compose 탐색·UI 포맷(`UiFormat`), `AppDeps`·`EmployerDeps`를 통해 포트에만 의존하는 화면과 `NotificationsViewModel`·`CorrectionViewModel` |
 
-`employee`·`employer`는 독립 앱 모듈이고 `common`은 소스 템플릿이다(`common/android.gradle`이 `build/generated/ptmCommon/{main,test,androidTest}`로 복사하며 `com.example.ptmanagercommon`을 앱 namespace로 치환).
+`App`(사장 앱은 `EmployerApp`)이 조립 루트에서 구현체를 `AppDeps`·`EmployerDeps`에 연결하며, `presentation`은 `data`·Retrofit·OkHttp·Firebase를 직접 참조하지 않는다. `employee`·`employer`는 독립 앱 모듈이고 `common`은 소스 템플릿이다(`common/android.gradle`이 `build/generated/ptmCommon/{main,test,androidTest}`로 복사하며 `com.example.ptmanagercommon`을 앱 namespace로 치환).
 
 ## 소스 구조
 

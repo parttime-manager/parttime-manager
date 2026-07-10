@@ -1,5 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -7,7 +8,6 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.ptmanagercommon.data.TokenStore
 import com.example.ptmanagercommon.domain.model.CorrectionRequest
 import com.example.ptmanagercommon.domain.model.ShiftDto
 import com.example.ptmanagercommon.presentation.viewmodel.CorrectionViewModel
@@ -20,7 +20,7 @@ private fun label(value: String?) = value?.let { stamp.format(Instant.parse(it))
 
 @Composable
 fun CorrectionCard(shift: ShiftDto, model: CorrectionViewModel, employer: Boolean) {
-    if (!shift.published || (!employer && shift.employeeId != TokenStore.userId)) return
+    if (!shift.published || (!employer && shift.employeeId != AppDeps.session.userId)) return
     val day = LocalDate.parse(shift.workDate ?: return)
     val start = LocalTime.parse(shift.startTime ?: return)
     val end = LocalTime.parse(shift.endTime ?: return)

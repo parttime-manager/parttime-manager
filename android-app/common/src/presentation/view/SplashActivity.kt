@@ -1,5 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ptmanagercommon.R
-import com.example.ptmanagercommon.data.TokenStore
 import kotlinx.coroutines.delay
 
 class SplashActivity : ComponentActivity() {
@@ -35,8 +35,8 @@ class SplashActivity : ComponentActivity() {
             LaunchedEffect(Unit) {
                 delay(1100)
                 val next = when {
-                    !TokenStore.isLoggedIn -> LoginActivity::class.java
-                    TokenStore.workplaceId > 0 -> MainActivity::class.java
+                    !AppDeps.session.isLoggedIn -> LoginActivity::class.java
+                    AppDeps.session.workplaceId > 0 -> MainActivity::class.java
                     else -> storeActivity
                 }
                 startActivity(Intent(this@SplashActivity, next))

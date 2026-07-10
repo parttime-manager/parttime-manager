@@ -37,6 +37,7 @@ internal fun ShiftResponse.Companion.from(shift: Shift, employeeName: String?) =
     checkedOutAt = shift.checkedOutAt,
     attendanceStatus = shift.attendanceStatus,
     published = shift.published,
+    scheduleChanges = shift.scheduleChanges,
     createdAt = shift.createdAt,
     updatedAt = shift.updatedAt,
 )

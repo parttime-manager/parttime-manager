@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Column
@@ -22,11 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanagercommon.data.Extras
-import com.example.ptmanagercommon.data.TokenStore
-import com.example.ptmanagercommon.data.handoverCategoryLabel
-import com.example.ptmanagercommon.data.metaLine
-import com.example.ptmanagercommon.data.toUserMessage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -41,7 +36,7 @@ class HandoverDetailActivity : ComponentActivity() {
         val authorId = intent.getLongExtra(Extras.HANDOVER_AUTHOR_ID, -1L)
         val authorName = intent.getStringExtra(Extras.HANDOVER_AUTHOR_NAME)
         val createdAt = intent.getStringExtra(Extras.HANDOVER_CREATED_AT)
-        val canDelete = handoverId > 0 && authorId == TokenStore.userId
+        val canDelete = handoverId > 0 && authorId == AppDeps.session.userId
 
         setPtmContent {
             val scope = rememberCoroutineScope()
@@ -56,7 +51,7 @@ class HandoverDetailActivity : ComponentActivity() {
                     onConfirm = {
                         scope.launch {
                             try {
-                                Network.api.deleteHandover(handoverId)
+                                AppDeps.handovers.deleteHandover(handoverId)
                                 toast("삭제했어요")
                                 finish()
                             } catch (cancelled: CancellationException) {

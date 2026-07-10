@@ -1,6 +1,9 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
+import com.example.ptmanageremployee.domain.model.estimatedCost
+import com.example.ptmanageremployee.domain.model.shiftMinutes
+import com.example.ptmanageremployee.domain.model.weekBucketIndex
 import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,20 +52,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ptmanageremployee.R
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.durationLabel
-import com.example.ptmanageremployee.data.estimatedCost
-import com.example.ptmanageremployee.data.mondayOf
-import com.example.ptmanageremployee.data.relativeTime
-import com.example.ptmanageremployee.data.scheduleDateLabel
-import com.example.ptmanageremployee.data.shiftMinutes
-import com.example.ptmanageremployee.data.shiftTimeRange
-import com.example.ptmanageremployee.data.shiftTitle
-import com.example.ptmanageremployee.data.toUserMessage
-import com.example.ptmanageremployee.data.weekBucketIndex
-import com.example.ptmanageremployee.data.weekRangeLabel
-import com.example.ptmanageremployee.data.won
 import com.example.ptmanageremployee.domain.model.HandoverDto
 import com.example.ptmanageremployee.domain.model.MyPayrollSummary
 import com.example.ptmanageremployee.domain.model.NoticeDto
@@ -94,10 +83,10 @@ fun EmployeeHomeScreen(
 
     LaunchedEffect(resumeTick) {
         val today = LocalDate.now()
-        val workplaceId = TokenStore.workplaceId
+        val workplaceId = AppDeps.session.workplaceId
         launch {
             runCatching {
-                val shifts = Network.api.getShifts(employeeId = "me", from = today.toString(), to = today.toString())
+                val shifts = AppDeps.shifts.getShifts(employeeId = "me", from = today.toString(), to = today.toString())
                 todayShift = shifts.firstOrNull { it.checkedOutAt == null } ?: shifts.firstOrNull()
             }
         }
@@ -105,7 +94,7 @@ fun EmployeeHomeScreen(
             val monday = mondayOf(today)
             val sunday = monday.plusDays(6)
             val shifts = runCatching {
-                Network.api.getShifts(employeeId = "me", from = monday.toString(), to = sunday.toString())
+                AppDeps.shifts.getShifts(employeeId = "me", from = monday.toString(), to = sunday.toString())
             }.getOrNull()
             weekSummary = if (shifts == null) {
                 "—"
@@ -116,29 +105,29 @@ fun EmployeeHomeScreen(
         }
         launch {
             pendingAppsCount = runCatching {
-                Network.api.getMySwapApplications(status = "PENDING").size
+                AppDeps.swaps.getMySwapApplications(status = "PENDING").size
             }.getOrDefault(0)
         }
         if (workplaceId > 0) {
             launch {
                 latestNotice = runCatching {
-                    Network.api.getNotices(workplaceId, size = 1).content.firstOrNull()
+                    AppDeps.notices.getNotices(workplaceId, size = 1).content.firstOrNull()
                 }.getOrNull()
             }
             launch {
                 latestHandover = runCatching {
-                    Network.api.getHandovers(workplaceId).maxByOrNull { it.createdAt ?: "" }
+                    AppDeps.handovers.getHandovers(workplaceId).maxByOrNull { it.createdAt ?: "" }
                 }.getOrNull()
             }
             launch {
                 latestSwap = runCatching {
-                    Network.api.getSwapRequests(workplaceId = workplaceId, view = "open")
+                    AppDeps.swaps.getSwapRequests(workplaceId = workplaceId, view = "open")
                         .maxByOrNull { it.createdAt ?: "" }
                 }.getOrNull()
             }
         }
         launch {
-            unreadCount = runCatching { Network.api.getNotificationUnreadCount().count }.getOrDefault(0)
+            unreadCount = runCatching { AppDeps.notifications.getNotificationUnreadCount().count }.getOrDefault(0)
         }
     }
 
@@ -169,15 +158,16 @@ fun EmployeeHomeScreen(
             Text(
                 text = stringResource(
                     R.string.home_greeting,
-                    TokenStore.name ?: stringResource(R.string.home_default_user),
+                    AppDeps.session.name ?: stringResource(R.string.home_default_user),
                 ),
-                fontSize = 22.sp,
+                modifier = Modifier.weight(1f),
+                fontSize = 24.sp,
                 fontWeight = FontWeight.Bold,
                 color = PtmColors.TextPrimary,
             )
             IconButton(
                 onClick = { context.startActivity(Intent(context, NotificationActivity::class.java)) },
-                modifier = Modifier.size(PtmDimens.MinTouchTarget),
+                modifier = Modifier.size(PtmDimens.MinTouchTarget).background(PtmColors.White, CircleShape),
             ) {
                 Box {
                     Icon(
@@ -378,7 +368,7 @@ fun EmployeeScheduleScreen() {
     LaunchedEffect(selectedDate, resumeTick) {
         val dateStr = selectedDate.toString()
         try {
-            dayShift = Network.api.getShifts(employeeId = "me", from = dateStr, to = dateStr)
+            dayShift = AppDeps.shifts.getShifts(employeeId = "me", from = dateStr, to = dateStr)
                 .minWithOrNull(compareBy { it.startTime })
             loaded = true
         } catch (cancelled: CancellationException) {
@@ -424,6 +414,7 @@ fun EmployeeScheduleScreen() {
                 },
             )
         }
+        if (AppDeps.session.workplaceId > 0) AvailabilityCard(selectedDate, AppDeps.session.workplaceId)
 
         PtmCard(contentPadding = PaddingValues(16.dp)) {
             Row(
@@ -434,12 +425,12 @@ fun EmployeeScheduleScreen() {
                 IconButton(onClick = { shiftWeek(-7) }) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, contentDescription = "이전 주")
                 }
-                Text(
-                    text = weekRangeLabel(anchorMonday),
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = PtmColors.TextPrimary,
-                )
+                TextButton(onClick = {
+                    android.app.DatePickerDialog(context, { _, year, month, day ->
+                        selectedDate = LocalDate.of(year, month + 1, day)
+                        anchorMonday = mondayOf(selectedDate)
+                    }, selectedDate.year, selectedDate.monthValue - 1, selectedDate.dayOfMonth).show()
+                }) { Text(weekRangeLabel(anchorMonday) + " ▾") }
                 IconButton(onClick = { shiftWeek(7) }) {
                     Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = "다음 주")
                 }
@@ -534,26 +525,26 @@ fun EmployeeCommunicationScreen() {
     var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(resumeTick) {
-        val workplaceId = TokenStore.workplaceId
+        val workplaceId = AppDeps.session.workplaceId
         if (workplaceId <= 0) {
             loaded = true
             return@LaunchedEffect
         }
         launch {
             runCatching {
-                latestNotice = Network.api.getNotices(workplaceId, page = 0, size = 50).content.firstOrNull()
-                runCatching { Network.api.markNoticesRead() }
+                latestNotice = AppDeps.notices.getNotices(workplaceId, page = 0, size = 50).content.firstOrNull()
+                runCatching { AppDeps.notices.markNoticesRead() }
             }
         }
         launch {
             runCatching {
-                latestHandover = Network.api.getHandovers(workplaceId, null).firstOrNull()
+                latestHandover = AppDeps.handovers.getHandovers(workplaceId, null).firstOrNull()
             }
         }
         launch {
             runCatching {
-                openSwap = Network.api.getSwapRequests(workplaceId, view = "open").firstOrNull()
-                mySwap = Network.api.getSwapRequests(workplaceId, view = "mine").firstOrNull()
+                openSwap = AppDeps.swaps.getSwapRequests(workplaceId, view = "open").firstOrNull()
+                mySwap = AppDeps.swaps.getSwapRequests(workplaceId, view = "mine").firstOrNull()
             }
             loaded = true
         }
@@ -674,7 +665,7 @@ fun EmployeeStatsScreen() {
     var summary by remember { mutableStateOf<MyPayrollSummary?>(null) }
 
     LaunchedEffect(selectedMonth, resumeTick) {
-        summary = runCatching { Network.api.getMyPayroll(selectedMonth.toString()) }.getOrNull()
+        summary = runCatching { AppDeps.payroll.getMyPayroll(selectedMonth.toString()) }.getOrNull()
     }
 
     if (showMonthPicker) {
@@ -763,10 +754,10 @@ fun EmployeeMyScreen() {
     var notifSetting by remember { mutableStateOf<NotificationSettingDto?>(null) }
 
     LaunchedEffect(resumeTick) {
-        val workplaceId = TokenStore.workplaceId
+        val workplaceId = AppDeps.session.workplaceId
         if (workplaceId > 0) {
             launch {
-                workplaceName = runCatching { Network.api.getWorkplace(workplaceId).name }.getOrNull()
+                workplaceName = runCatching { AppDeps.workplaces.getWorkplace(workplaceId).name }.getOrNull()
             }
         }
         launch {
@@ -774,9 +765,9 @@ fun EmployeeMyScreen() {
             val monday = mondayOf(today)
             val sunday = monday.plusDays(6)
             val shifts = runCatching {
-                Network.api.getShifts(employeeId = "me", from = monday.toString(), to = sunday.toString())
+                AppDeps.shifts.getShifts(employeeId = "me", from = monday.toString(), to = sunday.toString())
             }.getOrNull() ?: return@launch
-            val wage = runCatching { Network.api.getMyPayroll(YearMonth.from(today).toString()).hourlyWage }.getOrDefault(0)
+            val wage = runCatching { AppDeps.payroll.getMyPayroll(YearMonth.from(today).toString()).hourlyWage }.getOrDefault(0)
             shiftsCount = shifts.size
             checkInCount = shifts.count { it.checkedInAt != null }
             estimatedPay = shifts.sumOf { it.estimatedCost(wage) }
@@ -789,7 +780,7 @@ fun EmployeeMyScreen() {
             onSave = { update ->
                 scope.launch {
                     try {
-                        Network.api.updateNotificationSetting(update)
+                        AppDeps.notifications.updateNotificationSetting(update)
                         context.toast("알림 설정을 저장했어요")
                     } catch (cancelled: CancellationException) {
                         throw cancelled
@@ -819,14 +810,14 @@ fun EmployeeMyScreen() {
 
         PtmCard {
             Text(
-                text = "${TokenStore.name ?: "사용자"}님",
+                text = "${AppDeps.session.name ?: "사용자"}님",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 color = PtmColors.TextPrimary,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = workplaceName?.let { "$it · 알바" } ?: (TokenStore.email ?: "알바"),
+                text = workplaceName?.let { "$it · 알바" } ?: (AppDeps.session.email ?: "알바"),
                 fontSize = 14.sp,
                 color = PtmColors.TextTertiary,
             )
@@ -851,7 +842,7 @@ fun EmployeeMyScreen() {
             HorizontalDivider(color = PtmColors.Divider)
             PtmMenuRow("알림 설정") {
                 scope.launch {
-                    val setting = runCatching { Network.api.getNotificationSetting() }.getOrNull()
+                    val setting = runCatching { AppDeps.notifications.getNotificationSetting() }.getOrNull()
                     if (setting == null) {
                         context.toast("알림 설정을 불러오지 못했습니다.")
                     } else {

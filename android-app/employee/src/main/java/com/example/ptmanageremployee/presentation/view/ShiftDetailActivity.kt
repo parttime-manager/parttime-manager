@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.lifecycle.ViewModelProvider
@@ -26,9 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.shiftTimeRange
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.ShiftDto
 import kotlinx.coroutines.CancellationException
 
@@ -44,7 +41,7 @@ class ShiftDetailActivity : ComponentActivity() {
             LaunchedEffect(shiftId) {
                 if (shiftId <= 0) return@LaunchedEffect
                 try {
-                    shift = Network.api.getShift(shiftId)
+                    shift = AppDeps.shifts.getShift(shiftId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {

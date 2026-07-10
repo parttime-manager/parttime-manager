@@ -2,9 +2,9 @@ package com.example.ptmanagercommon.presentation.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.ptmanagercommon.data.ApiService
-import com.example.ptmanagercommon.data.Network
 import com.example.ptmanagercommon.domain.model.NotificationDto
+import com.example.ptmanagercommon.domain.repository.AppDeps
+import com.example.ptmanagercommon.domain.repository.NotificationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,7 +17,7 @@ data class NotificationsState(
     val error: Throwable? = null,
 )
 
-class NotificationsViewModel(private val api: ApiService = Network.api) : ViewModel() {
+class NotificationsViewModel(private val repository: NotificationRepository = AppDeps.notifications) : ViewModel() {
     private val _state = MutableStateFlow(NotificationsState())
     val state = _state.asStateFlow()
 
@@ -29,10 +29,10 @@ class NotificationsViewModel(private val api: ApiService = Network.api) : ViewMo
     suspend fun refresh() {
         _state.value = _state.value.copy(loading = true, error = null)
         try {
-            val page = api.getNotifications(page = 0, size = 50)
+            val page = repository.getNotifications(page = 0, size = 50)
             _state.value = NotificationsState(items = page.content, loaded = true)
             if (page.content.isNotEmpty()) {
-                try { api.markAllNotificationsRead() }
+                try { repository.markAllNotificationsRead() }
                 catch (cancelled: CancellationException) { throw cancelled }
                 catch (_: Exception) { /* Inbox remains usable when acknowledgement fails. */ }
             }

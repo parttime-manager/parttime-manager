@@ -1,7 +1,7 @@
 package com.ptmanager.backend.modules.notification.application
 
 import com.ptmanager.backend.common.orNotFound
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.NotificationRepository
+import com.ptmanager.backend.modules.notification.application.port.out.NotificationPort
 import com.ptmanager.backend.modules.notification.api.NotificationType
 import com.ptmanager.backend.modules.notification.api.Notifications
 import com.ptmanager.backend.modules.notification.domain.Notification
@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class NotificationService(
-    private val notificationRepository: NotificationRepository,
+    private val notificationRepository: NotificationPort,
     private val eventPublisher: ApplicationEventPublisher,
 ) : Notifications {
 

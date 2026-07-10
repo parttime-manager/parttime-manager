@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -36,8 +36,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ptmanagercommon.BuildConfig
 import com.example.ptmanagercommon.R
-import com.example.ptmanagercommon.data.TokenStore
-import com.example.ptmanagercommon.data.toUserMessage
 import com.example.ptmanagercommon.domain.model.LoginRequest
 import com.example.ptmanagercommon.domain.model.SignupRequest
 import kotlinx.coroutines.CancellationException
@@ -135,7 +133,7 @@ class LoginActivity : ComponentActivity() {
                                 scope.launch {
                                     try {
                                         val token = if (signupMode) {
-                                            Network.api.signup(
+                                            AppDeps.auth.signup(
                                                 SignupRequest(
                                                     email = trimmedEmail,
                                                     password = password,
@@ -144,9 +142,9 @@ class LoginActivity : ComponentActivity() {
                                                 ),
                                             )
                                         } else {
-                                            Network.api.login(LoginRequest(trimmedEmail, password))
+                                            AppDeps.auth.login(LoginRequest(trimmedEmail, password))
                                         }
-                                        TokenStore.saveSession(token)
+                                        AppDeps.session.saveSession(token)
                                         routeAfterAuth()
                                     } catch (cancelled: CancellationException) {
                                         throw cancelled
@@ -188,7 +186,7 @@ class LoginActivity : ComponentActivity() {
     }
 
     private fun routeAfterAuth() {
-        val next = if (TokenStore.workplaceId > 0) MainActivity::class.java else storeActivity
+        val next = if (AppDeps.session.workplaceId > 0) MainActivity::class.java else storeActivity
         startActivity(Intent(this, next))
         finish()
     }

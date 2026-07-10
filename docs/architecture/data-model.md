@@ -4,7 +4,7 @@
 
 ## 기준과 범위
 
-컬럼·열거형 원본은 [Flyway SQL](../../backend/src/main/resources/db/migration)(V1~V7), [업무 모듈](../../backend/src/main/kotlin/com/ptmanager/backend/modules)별 도메인 모델과 열거형, [운영 설정](../../backend/src/main/resources/application-prod.yml)(PostgreSQL·Flyway `ddl-auto=none`, 로컬/테스트는 H2 `create-drop`)이다. JPA는 `Long` ID를 저장하고 타임스탬프는 `TIMESTAMPTZ`(API는 UTC)를 쓴다.
+컬럼·열거형 원본은 [Flyway SQL](../../backend/src/main/resources/db/migration)(V1~V9), [업무 모듈](../../backend/src/main/kotlin/com/ptmanager/backend/modules)별 도메인 모델과 열거형, [운영 설정](../../backend/src/main/resources/application-prod.yml)(PostgreSQL·Flyway `ddl-auto=none`, 로컬/테스트는 H2 `create-drop`)이다. JPA는 `Long` ID를 저장하고 타임스탬프는 `TIMESTAMPTZ`(API는 UTC)를 쓴다.
 
 ## 관계도
 
@@ -61,3 +61,7 @@ erDiagram
 ## 관련 문서
 
 - [요구사항](../features/requirements.md) · [배포 가이드](../operations/deploy.md)
+
+## 월 운영 계획
+
+V9의 monthly_plan은 매장·사용자·월별로 한 행이며 revision으로 덮어쓰기를 방지한다. plan_entry는 계획과 항목 키가 기본키다. 직원은 가능 시간만, 사장은 본인 매출과 예산만 기록한다.

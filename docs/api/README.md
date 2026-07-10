@@ -9,3 +9,7 @@
 - **클라이언트 토큰 갱신**: Android는 동시 401 갱신을 직렬화해 토큰을 재사용하며 600ms 간격 최대 3회 시도한다. 본문 있는 400·401은 세션을 종료하고, 네트워크·5xx·빈 400/401은 유지하며, 재시도 후 401이면 중단한다.
 
 [기술 구조](../architecture/overview.md) · [검증 기준](../development/verification.md)
+
+## 월 운영 계획
+
+`GET /api/payroll/plan?workplaceId=…&yearMonth=YYYY-MM`은 본인의 revision과 entries를 반환한다. 사장에게만 현재 소속 직원의 availability(직원 ID별 날짜 → 시작시-종료시)를 포함한다. 같은 경로 PUT은 revision과 entries 전체를 받아 본인 자료만 교체한다. 변경 충돌은 409, 소속 불일치는 403이다. 직원 키는 ISO 날짜, 사장 키는 budget, sales, YYYY-MM-DD.sales 또는 YYYY-MM-DD.H.actual/forecast이다. 금액은 원 단위 숫자 문자열이다.

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -25,11 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.attendanceLabel
-import com.example.ptmanageremployer.data.dateTimeLabel
-import com.example.ptmanageremployer.data.shiftTimeRange
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.ShiftDto
 import kotlinx.coroutines.CancellationException
 import java.time.LocalDate
@@ -44,13 +39,13 @@ class ShiftAttendanceActivity : ComponentActivity() {
             var loaded by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     loaded = true
                     return@LaunchedEffect
                 }
                 try {
-                    shifts = Network.api.getShifts(workplaceId = workplaceId, from = today, to = today)
+                    shifts = AppDeps.shifts.getShifts(workplaceId = workplaceId, from = today, to = today)
                     loaded = true
                 } catch (cancelled: CancellationException) {
                     throw cancelled

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,9 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.ptmanageremployee.R
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.NoticeDto
 import kotlinx.coroutines.CancellationException
 
@@ -36,15 +33,15 @@ class NoticeListActivity : ComponentActivity() {
             var loaded by remember { mutableStateOf(false) }
 
             LaunchedEffect(resumeTick) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     notices = emptyList()
                     loaded = true
                     return@LaunchedEffect
                 }
                 try {
-                    notices = Network.api.getNotices(workplaceId, page = 0, size = 100).content
-                    runCatching { Network.api.markNoticesRead() }
+                    notices = AppDeps.notices.getNotices(workplaceId, page = 0, size = 100).content
+                    runCatching { AppDeps.notices.markNoticesRead() }
                     loaded = true
                 } catch (cancelled: CancellationException) {
                     throw cancelled

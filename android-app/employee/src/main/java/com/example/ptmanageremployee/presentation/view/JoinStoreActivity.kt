@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.CreateJoinRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -88,7 +86,7 @@ class JoinStoreActivity : ComponentActivity() {
                                     submitting = true
                                     scope.launch {
                                         try {
-                                            Network.api.createJoinRequest(CreateJoinRequest(code))
+                                            AppDeps.workplaces.createJoinRequest(CreateJoinRequest(code))
                                             pending = true
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
@@ -145,9 +143,9 @@ class JoinStoreActivity : ComponentActivity() {
     }
 
     private suspend fun enterMainIfApproved(): Boolean {
-        val me = Network.api.me()
-        TokenStore.updateUser(me)
-        if (TokenStore.workplaceId <= 0) return false
+        val me = AppDeps.auth.me()
+        AppDeps.session.updateUser(me)
+        if (AppDeps.session.workplaceId <= 0) return false
         startActivity(Intent(this, MainActivity::class.java))
         finishAffinity()
         return true

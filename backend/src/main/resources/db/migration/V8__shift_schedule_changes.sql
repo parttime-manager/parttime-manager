@@ -1,0 +1,1 @@
+ALTER TABLE shift ADD COLUMN schedule_changes INTEGER NOT NULL DEFAULT 0;

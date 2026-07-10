@@ -75,6 +75,7 @@ data class ShiftDto(
     val coworkers: List<String>? = null,
     val estimatedPay: Int? = null,
     val published: Boolean = true,
+    val scheduleChanges: Int = 0,
 )
 
 data class CorrectionRequest(val startTime: String, val endTime: String, val reason: String)
@@ -279,15 +280,25 @@ data class PayrollItem(
     val amount: Long? = null,
 )
 
+data class DailyLabor(val date: String, val minutes: Long, val amount: Long)
+
 data class PayrollSummary(
     val workplaceId: Long? = null,
     val yearMonth: String? = null,
     val totalAmount: Long = 0,
+    val actualAmount: Long? = null,
+    val daily: List<DailyLabor>? = null,
     val items: List<PayrollItem> = emptyList(),
-)
+) {
+    fun laborPercent(revenue: Long): Double? =
+        if (actualAmount != null && revenue > 0) actualAmount * 100.0 / revenue else null
+}
 
 data class WeeklyPayrollSummary(
     val workplaceId: Long? = null,
     val yearMonth: String? = null,
     val weeks: List<WeeklyCost> = emptyList(),
 )
+
+data class PlanInput(val revision: Long, val entries: Map<String, String>)
+data class PlanView(val revision: Long, val entries: Map<String, String>, val availability: Map<Long, Map<String, String>>)

@@ -1,11 +1,18 @@
 package com.example.ptmanagercommon
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.example.ptmanagercommon.domain.model.WeeklyCost
 import com.example.ptmanagercommon.presentation.view.PtmEmptyState
+import com.example.ptmanagercommon.presentation.view.PtmFloatingBottomNav
+import com.example.ptmanagercommon.presentation.view.PtmNavTab
 import com.example.ptmanagercommon.presentation.view.PtmTheme
 import com.example.ptmanagercommon.presentation.view.PtmWeeklyBarChart
 import org.junit.Rule
@@ -36,6 +43,24 @@ class SharedLayoutsTest {
         composeRule.onNodeWithText("주차별 추이").assertIsDisplayed()
         composeRule.onNodeWithText("1주차").assertIsDisplayed()
         composeRule.onNodeWithText("4주차").assertIsDisplayed()
+    }
+
+    @Test
+    fun navigationExposesTheSelectedTab() {
+        composeRule.setContent {
+            PtmTheme {
+                PtmFloatingBottomNav(
+                    tabs = listOf(
+                        PtmNavTab("home", "홈", Icons.Rounded.Home),
+                        PtmNavTab("profile", "내 정보", Icons.Rounded.Person),
+                    ),
+                    currentRoute = "profile",
+                    onSelect = {},
+                )
+            }
+        }
+        composeRule.onNodeWithText("홈").assertIsNotSelected()
+        composeRule.onNodeWithText("내 정보").assertIsSelected()
     }
 
     @Test

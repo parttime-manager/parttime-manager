@@ -11,10 +11,10 @@ import com.ptmanager.backend.modules.notification.api.Notifications
 import com.ptmanager.backend.modules.shift.api.AttendanceStatus
 import com.ptmanager.backend.modules.shift.api.ShiftDeleting
 import com.ptmanager.backend.modules.shift.api.ShiftResponse
-import com.ptmanager.backend.modules.shift.adapter.out.persistence.ShiftRepository
+import com.ptmanager.backend.modules.shift.application.port.out.ShiftPort
 import com.ptmanager.backend.modules.shift.domain.Shift
 import com.ptmanager.backend.modules.shift.domain.AttendanceCorrection
-import com.ptmanager.backend.modules.shift.adapter.out.persistence.AttendanceCorrectionRepository
+import com.ptmanager.backend.modules.shift.application.port.out.AttendanceCorrectionPort
 import com.ptmanager.backend.modules.workplace.api.Workplaces
 import com.ptmanager.core.WorkCore
 import java.time.Instant
@@ -29,8 +29,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ShiftService(
-    private val corrections: AttendanceCorrectionRepository,
-    private val shiftRepository: ShiftRepository,
+    private val corrections: AttendanceCorrectionPort,
+    private val shiftRepository: ShiftPort,
     private val accounts: Accounts,
     private val events: ApplicationEventPublisher,
     private val notificationService: Notifications,
@@ -157,6 +157,12 @@ class ShiftService(
         val shift = getShift(id, lock = true)
         requireNoCorrection(shift)
         requireEmployeeInWorkplace(employeeId ?: shift.employeeId, shift.workplaceId)
+        if (shift.published && (
+                employeeId != null && employeeId != shift.employeeId ||
+                workDate != null && workDate != shift.workDate ||
+                startTime != null && startTime != shift.startTime ||
+                endTime != null && endTime != shift.endTime
+            )) shift.scheduleChanges++
         employeeId?.let { shift.employeeId = it }
         workDate?.let { shift.workDate = it }
         startTime?.let { shift.startTime = it }
@@ -378,5 +384,5 @@ class ShiftService(
 }
 
 /** Shifts last at most one day, so only the two adjacent dates can also overlap. */
-internal fun ShiftRepository.nearbyShifts(employeeId: Long, date: LocalDate): List<Shift> =
+internal fun ShiftPort.nearbyShifts(employeeId: Long, date: LocalDate): List<Shift> =
     findByEmployeeIdAndWorkDateBetween(employeeId, date.minusDays(1), date.plusDays(1))

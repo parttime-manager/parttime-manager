@@ -1,5 +1,11 @@
 # PTManager
 
+**소규모 사업장의 인력 운영 효율화를 위한 데이터 기반 근무 관리 및 의사결정 지원 시스템 개발**
+
+PTManager — Data-Driven Workforce Management and Decision Support System for Small Businesses
+
+직원이 제출한 근무 가능 시간과 시간대별 매출을 활용해 사장이 부족한 인력을 확인하고 편성 비용을 비교합니다. [산학협력 실증 계획과 예제](docs/industry/field-validation.md)
+
 ## 소개
 
 PTManager는 사장과 직원이 근무 일정, 출퇴근 기록과 대타 요청을 함께 관리하는 서비스입니다.
@@ -8,13 +14,17 @@ PTManager는 사장과 직원이 근무 일정, 출퇴근 기록과 대타 요�
 
 ### 핵심 기능
 
-사장은 근무를 편성하고 직원은 QR로 출퇴근을 기록하며 예상 급여를 확인합니다.
+- 사장이 근무표를 발행하면 직원은 일정을 확인하고 공지와 인수인계를 공유합니다.
+- 직원은 대타를 요청하거나 지원하고, 사장이 승인하면 근무자가 바뀝니다.
+- 직원은 매장 QR로 출퇴근을 기록하고 예상 급여를 확인합니다. 사장은 인건비를 집계합니다.
 
-![핵심 기능](assets/key-features.svg)
+[상세 요구사항](docs/features/requirements.md)
 
 ### 주요 화면
 
-[직원 출근](assets/captures/employee-home.png) · [대타 요청](assets/captures/employee-swap-request.png) · [사장 출근 인증](assets/captures/employer-attendance-qr.png)
+[직원 출근](assets/captures/employee-home.png) · [대타 요청](assets/captures/employee-swap-request.png)
+
+[사장 홈](assets/captures/employer-home.png) · [출퇴근 QR](assets/captures/employer-attendance-qr.png) · [QR 고정 모드](assets/captures/employer-attendance-qr-fixed.png) · [매출 기반 인원 추천](assets/captures/employer-staffing.png)
 
 ## 기술 스택
 
@@ -22,7 +32,7 @@ Android 앱은 Kotlin, Jetpack Compose(Material 3, Navigation Compose)와 Retrof
 
 ### 아키텍처
 
-두 Android 앱은 공통 Compose 모듈과 순수 Kotlin 계산 모듈(`shared/`), 모듈러 모놀리스로 구성한 백엔드를 공유합니다. [기술 구조](docs/architecture/overview.md) · [데이터 모델](docs/architecture/data-model.md) · [설계 결정](docs/decisions/README.md) · [구조도](assets/architecture.svg)
+직원과 사장 Android 앱은 Compose 화면과 Kotlin 계산 모듈을 공유하고 같은 Spring Boot API를 사용합니다. [기술 구조](docs/architecture/overview.md) · [데이터 모델](docs/architecture/data-model.md) · [설계 결정](docs/decisions/README.md)
 
 ## 시작하기
 

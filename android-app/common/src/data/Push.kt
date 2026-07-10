@@ -1,6 +1,7 @@
 package com.example.ptmanagercommon.data
 
 import com.example.ptmanagercommon.domain.model.*
+import com.example.ptmanagercommon.domain.repository.PushGateway
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -15,7 +16,7 @@ import kotlin.coroutines.resume
  * FCM 토큰 등록/해제와 알림 채널을 관리한다.
  * 토큰은 로그인 상태에서만 백엔드(POST/DELETE /api/users/me/device-tokens)에 반영한다.
  */
-object Push {
+object Push : PushGateway {
     const val CHANNEL_ID = "ptm_default"
     private val scope = CoroutineScope(Dispatchers.IO)
 
@@ -30,7 +31,7 @@ object Push {
     }
 
     /** 현재 FCM 토큰을 백엔드에 등록한다(로그인 상태에서만 등록됨). */
-    fun registerCurrentToken() {
+    override fun registerCurrentToken() {
         fcm?.token?.addOnSuccessListener { registerToken(it) }
     }
 
@@ -45,7 +46,7 @@ object Push {
     }
 
     /** 현재 토큰을 suspend 로 가져온다(실패 시 null). */
-    suspend fun currentToken(): String? = suspendCancellableCoroutine { cont ->
+    override suspend fun currentToken(): String? = suspendCancellableCoroutine { cont ->
         fcm?.token
             ?.addOnSuccessListener { cont.resume(it) }
             ?.addOnFailureListener { cont.resume(null) }
@@ -53,7 +54,7 @@ object Push {
     }
 
     /** 로그아웃 시 이 기기의 FCM 토큰을 무효화한다. */
-    fun invalidateLocalToken() {
+    override fun invalidateLocalToken() {
         fcm?.deleteToken()
     }
 }

@@ -8,7 +8,7 @@ import com.ptmanager.backend.modules.identity.api.UserResponse
 import com.ptmanager.backend.modules.identity.api.UserRole
 import com.ptmanager.backend.modules.identity.api.WorkplaceAccessGuard
 import com.ptmanager.backend.modules.workplace.api.Workplaces
-import com.ptmanager.backend.modules.workplace.adapter.out.persistence.WorkplaceRepository
+import com.ptmanager.backend.modules.workplace.application.port.out.WorkplacePort
 import com.ptmanager.backend.modules.workplace.domain.Workplace
 import java.security.SecureRandom
 import org.springframework.stereotype.Service
@@ -16,7 +16,7 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class WorkplaceService(
-    private val workplaceRepository: WorkplaceRepository,
+    private val workplaceRepository: WorkplacePort,
     private val accounts: Accounts,
     private val accessGuard: WorkplaceAccessGuard,
     private val qrCodeService: QrCodeService,

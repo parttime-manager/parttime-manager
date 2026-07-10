@@ -22,6 +22,7 @@ data class ShiftResponse(
     val workplaceName: String? = null,
     val coworkers: List<String>? = null,
     val estimatedPay: Int? = null,
+    val scheduleChanges: Int = 0,
 ) {
     companion object
 }

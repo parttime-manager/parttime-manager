@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -27,9 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.ptmanagercommon.data.Extras
-import com.example.ptmanagercommon.data.TokenStore
-import com.example.ptmanagercommon.data.toUserMessage
 import com.example.ptmanagercommon.domain.model.HandoverDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -55,14 +52,14 @@ class HandoverListActivity : ComponentActivity() {
             )
 
             LaunchedEffect(selectedCategory, resumeTick, reloadTick) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     notes = emptyList()
                     loaded = true
                     return@LaunchedEffect
                 }
                 try {
-                    notes = Network.api.getHandovers(workplaceId, selectedCategory)
+                    notes = AppDeps.handovers.getHandovers(workplaceId, selectedCategory)
                     loaded = true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -81,7 +78,7 @@ class HandoverListActivity : ComponentActivity() {
                     onConfirm = {
                         scope.launch {
                             try {
-                                Network.api.deleteHandover(target.id)
+                                AppDeps.handovers.deleteHandover(target.id)
                                 toast("삭제했어요")
                                 reloadTick++
                             } catch (cancelled: CancellationException) {
@@ -144,7 +141,7 @@ class HandoverListActivity : ComponentActivity() {
                                 PtmHandoverCard(
                                     note = note,
                                     onClick = { openDetail(note) },
-                                    onDelete = if (note.authorId == TokenStore.userId) {
+                                    onDelete = if (note.authorId == AppDeps.session.userId) {
                                         { deleteTarget = note }
                                     } else null,
                                 )

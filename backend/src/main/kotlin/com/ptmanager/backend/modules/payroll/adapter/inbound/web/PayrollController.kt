@@ -1,6 +1,8 @@
 package com.ptmanager.backend.modules.payroll.adapter.inbound.web
 
 import com.ptmanager.backend.modules.payroll.application.*
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import java.time.YearMonth
 import java.time.format.DateTimeParseException
 import org.springframework.http.HttpStatus
@@ -15,8 +17,17 @@ import org.springframework.web.server.ResponseStatusException
 @RestController
 @RequestMapping("/api/payroll")
 class PayrollController(
+    private val plans: PlanService,
     private val laborCostService: LaborCostService,
 ) {
+
+    @GetMapping("/plan")
+    fun plan(@RequestParam workplaceId: Long, @RequestParam yearMonth: String) =
+        plans.plan(workplaceId, parseYearMonth(yearMonth))
+
+    @PutMapping("/plan")
+    fun savePlan(@RequestParam workplaceId: Long, @RequestParam yearMonth: String, @RequestBody input: PlanInput) =
+        plans.plan(workplaceId, parseYearMonth(yearMonth), input)
 
     /** 로그인한 직원 본인의 월 급여. yearMonth 예: 2026-06 */
     @GetMapping("/me")
@@ -46,7 +57,7 @@ class PayrollController(
                 amount = it.cost,
             )
         }
-        return PayrollSummary(workplaceId, yearMonth, report.totalCost, items)
+        return PayrollSummary(workplaceId, yearMonth, report.totalCost, items, report.actualCost, report.daily)
     }
 
     /** 월 인건비의 주차별(1–7, 8–14, 15–21, 22–말일) 추이. yearMonth 예: 2026-06 */

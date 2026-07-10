@@ -9,7 +9,7 @@ import com.google.firebase.messaging.MulticastMessage
 import com.google.firebase.messaging.Notification as FcmNotification
 import com.ptmanager.backend.modules.notification.api.NotificationType
 import com.ptmanager.backend.modules.notification.application.port.out.PushSender
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.DeviceTokenRepository
+import com.ptmanager.backend.modules.notification.application.port.out.DeviceTokenPort
 import java.io.FileInputStream
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
@@ -26,7 +26,7 @@ import org.springframework.stereotype.Service
 @ConditionalOnProperty(prefix = "fcm", name = ["enabled"], havingValue = "true")
 class FcmPushSender(
     @Value("\${fcm.credentials-path:}") credentialsPath: String,
-    private val deviceTokenRepository: DeviceTokenRepository,
+    private val deviceTokenRepository: DeviceTokenPort,
 ) : PushSender {
 
     private val log = LoggerFactory.getLogger(javaClass)

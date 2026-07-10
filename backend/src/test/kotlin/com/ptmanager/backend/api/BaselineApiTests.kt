@@ -873,6 +873,7 @@ class BaselineApiTests {
             .andExpect(jsonPath("$.substituteId", `is`(bId.toInt())))
             .andExpect(jsonPath("$.requesterId", `is`(aId.toInt())))
             .andExpect(jsonPath("$.shift.employeeId", `is`(bId.toInt())))
+            .andExpect(jsonPath("$.shift.scheduleChanges", `is`(1)))
             .andExpect(jsonPath("$.applications[?(@.applicantId == $bId)].status", contains("APPROVED")))
             .andExpect(jsonPath("$.applications[?(@.applicantId == $cId)].status", contains("REJECTED")))
     }
@@ -912,5 +913,33 @@ class BaselineApiTests {
     private companion object {
         // 다른 테스트의 발급 기록과 섞이지 않도록 이 테스트 전용 매장 id를 쓴다.
         const val QR_TEST_WORKPLACE = 9001L
+    }
+
+    @Test
+    fun monthlyPlansIsolateRevenueAndAllowOnlyOwnAvailability() {
+        val (boss, _) = signupReturning("plan-owner@ptmanager.test", "사장", "EMPLOYER")
+        val (worker, id) = signupReturning("plan-staff@ptmanager.test", "직원", "EMPLOYEE")
+        val (store, code) = createWorkplace(boss, "계획 매장")
+        val url = "/api/payroll/plan?workplaceId=$store&yearMonth=2025-02"
+        fun read(token: String) = mockMvc.perform(get(url).header(HttpHeaders.AUTHORIZATION, "Bearer $token"))
+        fun save(token: String, fields: String, version: Int = 0) = mockMvc.perform(
+            org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(url)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer $token").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"revision":$version,"entries":{$fields}}"""))
+        read(worker).andExpect(status().isForbidden)
+        joinAndApprove(worker, code, boss)
+        save(boss, """"sales":null""").andExpect(status().isBadRequest)
+        save(boss, """"2025-03-01.0.actual":"1"""").andExpect(status().isBadRequest)
+        save(boss, """"sales":"100","2025-02-01.8.actual":"20"""").andExpect(status().isOk)
+        save(boss, "").andExpect(status().isConflict)
+        read(worker).andExpect(jsonPath("$.entries").isEmpty)
+        save(worker, """"sales":"200"""").andExpect(status().isBadRequest)
+        save(worker, """"2025-02-29":"0-24"""").andExpect(status().isBadRequest)
+        save(worker, """"2025-02-28":"12-12"""").andExpect(status().isBadRequest)
+        save(worker, """"2025-02-28":"12-24"""").andExpect(status().isOk)
+        read(boss).andExpect(jsonPath("$.entries.sales").value("100"))
+            .andExpect(jsonPath("$.availability['$id']['2025-02-28']").value("12-24"))
+        save(worker, "", 1).andExpect(status().isOk)
+        read(boss).andExpect(jsonPath("$.availability['$id']").isEmpty)
     }
 }

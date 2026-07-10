@@ -33,7 +33,7 @@ import org.testcontainers.junit.jupiter.Testcontainers
 import org.testcontainers.postgresql.PostgreSQLContainer
 
 /**
- * Verifies production PostgreSQL 18.7 + Flyway (V1..V7) schema parity and JPA persistence.
+ * Verifies production PostgreSQL 18.7 + Flyway (V1..V9) schema parity and JPA persistence.
  * Automatically skipped when Docker is unavailable locally; executes in CI with Docker.
  */
 @EnabledIf("isDockerAvailable")
@@ -69,7 +69,7 @@ class PostgresFlywayIntegrationTest {
     @Test
     fun flywayMigrationsApplyCleanlyAndRepositoriesPersistOnPostgres() {
         val applied = flyway.info().applied().map { it.version.version }
-        assertTrue(applied.containsAll(listOf("1", "2", "3", "4", "5", "6", "7")), "Applied migrations: $applied")
+        assertTrue(applied.containsAll(listOf("1", "2", "3", "4", "5", "6", "7", "8", "9")), "Applied migrations: $applied")
 
         val workplace = workplaceRepository.save(
             Workplace(name = "PG Parity Cafe", address = "Seoul", inviteCode = "PG1870"),
@@ -137,6 +137,58 @@ class PostgresFlywayIntegrationTest {
             send(boss, "swap-requests/$id/approve", """{"applicantId":${applicant.id}}""").status
         })
         assertEquals(applicant.id, shiftRepository.findById(shift.id!!).orElseThrow().employeeId)
+    }
+
+    @Test
+    fun attendanceBurstAndRestore(@Autowired mvc: MockMvc, @Autowired tokens: JwtTokenProvider,
+                                   @Autowired qr: com.ptmanager.backend.modules.workplace.application.QrCodeService) {
+        val wid = workplaceRepository.save(Workplace(name = "복구 테스트", address = "Seoul", inviteCode = "PG3000")).id!!
+        fun person(name: String, role: UserRole) = userRepository.save(
+            User(email = "$name@restore.test", name = name, password = "encoded", role = role, workplaceId = wid, hourlyWage = 12000))
+        fun auth(user: User) = "Bearer " + tokens.createAccessToken(user.id!!, user.role.name)
+        val boss = auth(person("boss", UserRole.EMPLOYER))
+        val day = LocalDate.now(java.time.ZoneId.of("Asia/Seoul"))
+        val month = java.time.YearMonth.from(day)
+        val shifts = (1..8).map {
+            val worker = person("staff$it", UserRole.EMPLOYEE)
+            val shift = shiftRepository.save(Shift(workplaceId = wid, employeeId = worker.id!!, workDate = day,
+                startTime = LocalTime.NOON, endTime = LocalTime.of(13, 0), published = true))
+            shift.id!! to auth(worker)
+        }
+        val query = "?workplaceId=$wid&yearMonth=$month"
+        fun save() = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put("/api/payroll/plan$query")
+            .header("Authorization", boss).contentType("application/json")
+            .content("""{"revision":0,"entries":{"sales":"210000"}}""")).andReturn().response.status
+        val token = qr.issue(wid)
+        fun checkIn(row: Pair<Long, String>) = mvc.perform(post("/api/shifts/${row.first}/check-in")
+            .header("Authorization", row.second).contentType("application/json")
+            .content("""{"qrToken":"$token"}""")).andReturn().response.status
+        Executors.newFixedThreadPool(8).use { pool ->
+            assertEquals(listOf(200, 409), pool.invokeAll(List(2) { Callable { save() } }).map { it.get() }.sorted())
+            val start = System.nanoTime()
+            val results = pool.invokeAll(shifts.map { row -> Callable { checkIn(row) } }).map { it.get() }
+            println("8 check-ins (ms): ${(System.nanoTime() - start) / 1000000}")
+            assertEquals(List(8) { 200 }, results)
+            assertEquals(409, checkIn(shifts.first()))
+        }
+        val start = System.nanoTime()
+        val response = mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/payroll$query")
+            .header("Authorization", boss)).andReturn().response
+        println("Monthly payroll (ms): ${(System.nanoTime() - start) / 1000000}")
+        assertEquals(200, response.status)
+        assertEquals(96000, JsonPath.read<Int>(response.contentAsString, "$.totalAmount"))
+
+        fun execute(vararg args: String): String {
+            val result = postgres.execInContainer(*args)
+            assertEquals(0, result.exitCode, result.stderr)
+            return result.stdout.trim()
+        }
+        execute("pg_dump", "-U", "ptmanager", "-Fc", "-f", "/tmp/drill.dump", "ptmanager")
+        execute("createdb", "-U", "ptmanager", "drill")
+        execute("pg_restore", "--exit-on-error", "-U", "ptmanager", "-d", "drill", "/tmp/drill.dump")
+        fun restored(sql: String) = execute("psql", "-U", "ptmanager", "-d", "drill", "-Atc", sql)
+        assertEquals("8", restored("SELECT count(*) FROM shift WHERE workplace_id=$wid AND checked_in_at IS NOT NULL"))
+        assertEquals("210000", restored("SELECT entry_value FROM plan_entry e JOIN monthly_plan p ON e.plan_id=p.id WHERE p.workplace_id=$wid AND entry_key='sales'"))
     }
 
     companion object {

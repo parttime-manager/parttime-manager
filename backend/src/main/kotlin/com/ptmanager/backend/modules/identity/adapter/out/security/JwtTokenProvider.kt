@@ -1,5 +1,6 @@
 package com.ptmanager.backend.modules.identity.adapter.out.security
 
+import com.ptmanager.backend.modules.identity.application.port.out.TokenProvider
 import com.ptmanager.backend.modules.identity.api.UserRole
 import io.jsonwebtoken.Claims
 import io.jsonwebtoken.JwtException
@@ -19,18 +20,18 @@ class JwtTokenProvider(
     @Value("\${jwt.secret}") secret: String,
     @Value("\${jwt.access-token-expiration-ms}") private val accessTokenExpirationMs: Long,
     @Value("\${jwt.refresh-token-expiration-ms}") private val refreshTokenExpirationMs: Long,
-) {
+) : TokenProvider {
 
     private val key: SecretKey = Keys.hmacShaKeyFor(secret.toByteArray())
     private val parser = Jwts.parser().verifyWith(key).build()
 
-    val accessTokenExpirySeconds: Long
+    override val accessTokenExpirySeconds: Long
         get() = accessTokenExpirationMs / 1000
 
-    fun createAccessToken(userId: Long, role: String): String =
+    override fun createAccessToken(userId: Long, role: String): String =
         buildToken(userId, role, accessTokenExpirationMs)
 
-    fun createRefreshToken(userId: Long): String =
+    override fun createRefreshToken(userId: Long): String =
         buildToken(userId, null, refreshTokenExpirationMs)
 
     fun parseAccessToken(token: String): Claims? =
@@ -38,7 +39,7 @@ class JwtTokenProvider(
             UserRole.entries.any { it.name == claims["role"] }
         }
 
-    fun verifiedRefreshUserId(token: String): Long? =
+    override fun verifiedRefreshUserId(token: String): Long? =
         parseVerified(token, "REFRESH")?.takeUnless { it.containsKey("role") }?.subject?.toLongOrNull()
 
     private fun parseVerified(token: String, expected: String): Claims? = try {

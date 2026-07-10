@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.toUserMessage
-import com.example.ptmanageremployer.data.won
 import com.example.ptmanageremployer.domain.model.PayrollSummary
 import kotlinx.coroutines.CancellationException
 import java.time.YearMonth
@@ -31,20 +28,20 @@ import java.time.YearMonth
 class LaborCostActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val yearMonth = YearMonth.now().toString()
+        val yearMonth = intent.getStringExtra(Extras.YEAR_MONTH) ?: YearMonth.now().toString()
 
         setPtmContent {
             var payroll by remember { mutableStateOf<PayrollSummary?>(null) }
             var loaded by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     loaded = true
                     return@LaunchedEffect
                 }
                 try {
-                    payroll = Network.api.getPayroll(workplaceId, yearMonth)
+                    payroll = AppDeps.payroll.getPayroll(workplaceId, yearMonth)
                     loaded = true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -70,10 +67,10 @@ class LaborCostActivity : ComponentActivity() {
                 ) {
                     item {
                         PtmHeroCard {
-                            Text("$yearMonth 기준", fontSize = 13.sp, color = PtmColors.OnBrandSecondary)
+                            Text("$yearMonth 예상 인건비 · 초안 포함", fontSize = 13.sp, color = PtmColors.OnBrandSecondary)
                             Spacer(Modifier.height(6.dp))
                             Text(
-                                text = won(payroll?.totalAmount ?: 0L),
+                                text = payroll?.let { won(it.totalAmount) } ?: "—",
                                 fontSize = 28.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = PtmColors.White,

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -30,9 +30,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.roleLabel
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.DecisionRequest
 import com.example.ptmanageremployer.domain.model.JoinRequestDto
 import com.example.ptmanageremployer.domain.model.UserDto
@@ -43,7 +40,7 @@ import kotlinx.coroutines.launch
 class MembersActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val workplaceId = TokenStore.workplaceId
+        val workplaceId = AppDeps.session.workplaceId
 
         setPtmContent {
             val scope = rememberCoroutineScope()
@@ -59,10 +56,10 @@ class MembersActivity : ComponentActivity() {
                     toast("소속 매장이 없습니다.")
                     return@LaunchedEffect
                 }
-                launch { workplace = runCatching { Network.api.getWorkplace(workplaceId) }.getOrNull() }
+                launch { workplace = runCatching { AppDeps.workplaces.getWorkplace(workplaceId) }.getOrNull() }
                 launch {
                     try {
-                        pending = Network.api.getJoinRequests(workplaceId, status = "PENDING")
+                        pending = AppDeps.workplaces.getJoinRequests(workplaceId, status = "PENDING")
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (e: Exception) {
@@ -71,7 +68,7 @@ class MembersActivity : ComponentActivity() {
                 }
                 launch {
                     try {
-                        members = Network.api.getMembers(workplaceId)
+                        members = AppDeps.workplaces.getMembers(workplaceId)
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (e: Exception) {
@@ -89,7 +86,7 @@ class MembersActivity : ComponentActivity() {
                     onConfirm = {
                         scope.launch {
                             try {
-                                Network.api.removeMember(workplaceId, member.id)
+                                AppDeps.workplaces.removeMember(workplaceId, member.id)
                                 toast("내보냈어요")
                                 reloadTick++
                             } catch (cancelled: CancellationException) {
@@ -107,7 +104,7 @@ class MembersActivity : ComponentActivity() {
                 busyRequestId = req.id
                 scope.launch {
                     try {
-                        Network.api.decideJoinRequest(req.id, DecisionRequest(decision))
+                        AppDeps.workplaces.decideJoinRequest(req.id, DecisionRequest(decision))
                         toast(if (decision == "APPROVE") "가입을 승인했어요" else "가입을 거절했어요")
                         reloadTick++
                     } catch (cancelled: CancellationException) {
@@ -236,8 +233,8 @@ class MembersActivity : ComponentActivity() {
                         PtmMemberCard(
                             member = member,
                             subtitle = sub,
-                            isMe = member.id == TokenStore.userId,
-                            onRemove = if (member.id != TokenStore.userId) {
+                            isMe = member.id == AppDeps.session.userId,
+                            onRemove = if (member.id != AppDeps.session.userId) {
                                 { removeTarget = member }
                             } else null,
                         )

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,8 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.CreateWorkplaceRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -79,13 +77,13 @@ class CreateStoreActivity : ComponentActivity() {
                                         submitting = true
                                         scope.launch {
                                             try {
-                                                val workplace = Network.api.createWorkplace(
+                                                val workplace = AppDeps.workplaces.createWorkplace(
                                                     CreateWorkplaceRequest(
                                                         name = trimmedName,
                                                         address = address.trim().ifBlank { null },
                                                     ),
                                                 )
-                                                TokenStore.setWorkplaceId(workplace.id)
+                                                AppDeps.session.setWorkplaceId(workplace.id)
                                                 inviteCode = workplace.inviteCode ?: "------"
                                             } catch (cancelled: CancellationException) {
                                                 throw cancelled

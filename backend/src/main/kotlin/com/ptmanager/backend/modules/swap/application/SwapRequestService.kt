@@ -11,8 +11,8 @@ import com.ptmanager.backend.modules.notification.api.Notifications
 import com.ptmanager.backend.modules.shift.api.ShiftDeleting
 import com.ptmanager.backend.modules.shift.api.ShiftResponse
 import com.ptmanager.backend.modules.shift.api.Shifts
-import com.ptmanager.backend.modules.swap.adapter.out.persistence.SwapApplicationRepository
-import com.ptmanager.backend.modules.swap.adapter.out.persistence.SwapRequestRepository
+import com.ptmanager.backend.modules.swap.application.port.out.SwapApplicationPort
+import com.ptmanager.backend.modules.swap.application.port.out.SwapRequestPort
 import com.ptmanager.backend.modules.swap.domain.SwapApplication
 import com.ptmanager.backend.modules.swap.domain.SwapRequest
 import com.ptmanager.backend.modules.swap.domain.SwapRequestStatus
@@ -24,8 +24,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class SwapRequestService(
-    private val swapRequestRepository: SwapRequestRepository,
-    private val swapApplicationRepository: SwapApplicationRepository,
+    private val swapRequestRepository: SwapRequestPort,
+    private val swapApplicationRepository: SwapApplicationPort,
     private val shifts: Shifts,
     private val accounts: Accounts,
     private val notificationService: Notifications,

@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -36,6 +36,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -81,8 +82,10 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -90,14 +93,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.ptmanagercommon.data.Push
-import com.example.ptmanagercommon.data.TokenStore
-import com.example.ptmanagercommon.data.handoverCategoryLabel
-import com.example.ptmanagercommon.data.handoverMeta
-import com.example.ptmanagercommon.data.noticeMeta
-import com.example.ptmanagercommon.data.roleLabel
-import com.example.ptmanagercommon.data.swapStatusLabel
-import com.example.ptmanagercommon.data.won
 import com.example.ptmanagercommon.domain.model.HandoverDto
 import com.example.ptmanagercommon.domain.model.NoticeDto
 import com.example.ptmanagercommon.domain.model.NotificationSettingDto
@@ -127,14 +122,14 @@ internal fun ComponentActivity.registerNotifications() {
     ) {
         permission.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
-    Push.registerCurrentToken()
+    AppDeps.push.registerCurrentToken()
 }
 
 internal suspend fun performLogout(context: Context) {
-    runCatching { Push.currentToken()?.let { Network.api.deleteDeviceToken(it) } }
-    runCatching { Network.api.logout() }
-    Push.invalidateLocalToken()
-    TokenStore.clear()
+    runCatching { AppDeps.push.currentToken()?.let { AppDeps.notifications.deleteDeviceToken(it) } }
+    runCatching { AppDeps.auth.logout() }
+    AppDeps.push.invalidateLocalToken()
+    AppDeps.session.clear()
     context.startActivity(
         Intent(context, LoginActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
@@ -288,16 +283,20 @@ fun PtmFloatingBottomNav(
                     modifier = Modifier
                         .weight(1f)
                         .clip(CircleShape)
-                        .background(if (selected) PtmColors.BrandChip else Color.Transparent)
-                        .clickable { onSelect(tab) }
-                        .padding(vertical = 8.dp),
+                        .selectable(selected, role = Role.Tab) { onSelect(tab) }
+                        .padding(vertical = 4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Box {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 48.dp, height = 30.dp)
+                            .background(if (selected) PtmColors.BrandChip else Color.Transparent, CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
                         Icon(
                             imageVector = tab.icon,
-                            contentDescription = tab.label,
+                            contentDescription = null,
                             tint = tint,
                             modifier = Modifier.size(22.dp),
                         )
@@ -357,10 +356,18 @@ fun PtmHeroCard(
     PtmCard(
         modifier = modifier,
         containerColor = PtmColors.Brand,
-        borderColor = PtmColors.Brand,
+        borderColor = PtmColors.BrandDeep,
         onClick = onClick,
-        content = content,
-    )
+        contentPadding = PaddingValues(0.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.linearGradient(listOf(PtmColors.BrandDeep, PtmColors.Brand)))
+                .padding(22.dp),
+            content = content,
+        )
+    }
 }
 
 @Composable
@@ -507,9 +514,9 @@ fun PtmFilterChip(
         color = if (selected) PtmColors.BrandChip else PtmColors.White,
         border = BorderStroke(1.dp, if (selected) PtmColors.BrandBorder else PtmColors.Border),
         modifier = modifier
-            .heightIn(min = 38.dp)
+            .heightIn(min = PtmDimens.MinTouchTarget)
             .clip(shape)
-            .clickable(onClick = onClick),
+            .clickable(role = Role.Button, onClick = onClick),
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
@@ -719,7 +726,7 @@ fun PtmWeeklyBarChart(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(108.dp),
+                .heightIn(min = 108.dp),
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -734,10 +741,10 @@ fun PtmWeeklyBarChart(
                 ) {
                     Text(
                         text = if (amounts[i] > 0) won(amounts[i]) else "₩0",
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                         color = if (active) PtmColors.Brand else PtmColors.TextTertiary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                        textAlign = TextAlign.Center,
                     )
                     Spacer(Modifier.height(4.dp))
                     Box(
@@ -1157,14 +1164,18 @@ fun PtmMonthPickerDialog(
     onPicked: (YearMonth) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val months = remember {
-        val now = YearMonth.now()
-        (0 until 12).map { now.minusMonths(it.toLong()) }
-    }
+    var year by remember { mutableIntStateOf(YearMonth.now().year) }
+    val months = remember(year) { (1..12).map { YearMonth.of(year, it) } }
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = PtmColors.White,
-        title = { Text("월 선택", fontWeight = FontWeight.Bold, color = PtmColors.TextPrimary) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(enabled = year > 1900, onClick = { year-- }) { Text("이전 해") }
+                Text("${year}년", fontWeight = FontWeight.Bold)
+                TextButton(enabled = year < 2100, onClick = { year++ }) { Text("다음 해") }
+            }
+        },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                 items(months) { ym ->

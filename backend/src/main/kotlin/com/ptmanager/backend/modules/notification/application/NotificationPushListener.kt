@@ -1,8 +1,8 @@
 package com.ptmanager.backend.modules.notification.application
 
 import com.ptmanager.backend.modules.notification.api.NotificationType
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.DeviceTokenRepository
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.NotificationSettingRepository
+import com.ptmanager.backend.modules.notification.application.port.out.DeviceTokenPort
+import com.ptmanager.backend.modules.notification.application.port.out.NotificationSettingPort
 import com.ptmanager.backend.modules.notification.application.port.out.PushSender
 import com.ptmanager.backend.modules.notification.domain.NotificationSetting
 import org.springframework.stereotype.Component
@@ -30,8 +30,8 @@ data class PushRequested(
  */
 @Component
 class NotificationPushListener(
-    private val notificationSettingRepository: NotificationSettingRepository,
-    private val deviceTokenRepository: DeviceTokenRepository,
+    private val notificationSettingRepository: NotificationSettingPort,
+    private val deviceTokenRepository: DeviceTokenPort,
     private val pushSender: PushSender,
 ) {
 

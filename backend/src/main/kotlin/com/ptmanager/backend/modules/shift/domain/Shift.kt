@@ -52,6 +52,9 @@ class Shift(
     @Column(name = "attendance_status", nullable = false, length = 16)
     var attendanceStatus: AttendanceStatus = AttendanceStatus.SCHEDULED,
 
+    @Column(name = "schedule_changes", nullable = false)
+    var scheduleChanges: Int = 0,
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null,

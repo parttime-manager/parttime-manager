@@ -4,11 +4,11 @@ import com.ptmanager.backend.common.orNotFound
 import com.ptmanager.backend.modules.identity.api.Accounts
 import com.ptmanager.backend.modules.identity.api.UserResponse
 import com.ptmanager.backend.modules.identity.api.UserRole
-import com.ptmanager.backend.modules.identity.adapter.out.persistence.UserRepository
+import com.ptmanager.backend.modules.identity.application.port.out.UserPort
 import com.ptmanager.backend.modules.identity.application.user.from
 import com.ptmanager.backend.modules.identity.api.WageRate
 import com.ptmanager.backend.modules.identity.domain.WageHistory
-import com.ptmanager.backend.modules.identity.adapter.out.persistence.WageHistoryRepository
+import com.ptmanager.backend.modules.identity.application.port.out.WageHistoryPort
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.Instant
@@ -16,7 +16,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 
 @Service
-class AccountService(private val users: UserRepository, private val history: WageHistoryRepository) : Accounts {
+class AccountService(private val users: UserPort, private val history: WageHistoryPort) : Accounts {
     override fun find(id: Long) = users.findById(id).orElse(null)?.let { UserResponse.from(it) }
 
     @Transactional(propagation = org.springframework.transaction.annotation.Propagation.MANDATORY)

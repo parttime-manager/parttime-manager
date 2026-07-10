@@ -3,7 +3,6 @@ package com.example.ptmanagercommon
 import com.example.ptmanagercommon.presentation.view.*
 
 import com.example.ptmanagercommon.domain.model.SignupRequest
-import com.example.ptmanagercommon.data.swapStatusLabel
 import org.junit.Assert.assertEquals
 import org.junit.Test
 

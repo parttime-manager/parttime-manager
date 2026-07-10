@@ -2,17 +2,36 @@ package com.example.ptmanagercommon
 
 import com.example.ptmanagercommon.presentation.view.*
 
-import com.example.ptmanagercommon.data.*
 import com.example.ptmanagercommon.domain.model.*
-import com.example.ptmanagercommon.data.shiftMinutes
-import com.example.ptmanagercommon.data.weekBucketIndex
 import org.junit.Assert.assertEquals
-import com.example.ptmanagercommon.data.shiftHours
 import org.junit.Test
 import java.time.LocalDate
 
 /** 화면 여러 곳에서 함께 쓰는 Format 헬퍼들의 동작 고정. */
 class FormatTest {
+    @Test fun staffingUsesMinimumAndRoundsUp() {
+        assertEquals(4L, recommendedStaff(2, 90001, 30000))
+        assertEquals(2L, recommendedStaff(2, 100, 100))
+        assertEquals(null, recommendedStaff(null, 100, 0))
+    }
+
+    @Test fun staffingHandlesMidnightAndSplitShifts() {
+        val day = LocalDate.of(2026, 12, 31)
+        val shift = ShiftDto(1, workDate = day.toString(), startTime = "23:00", endTime = "02:00")
+        assertEquals(true, shift.covers(day.plusDays(1), 1))
+        assertEquals(false, shift.covers(day.plusDays(1), 2))
+        assertEquals(false, shift.copy(attendanceStatus = "ABSENT").covers(day, 23))
+        assertEquals(2, longestRun(listOf(day, day, day.plusDays(1), day.plusDays(3))))
+    }
+
+    @Test
+    fun laborPercentUsesCompletedWorkOnly() {
+        val report = PayrollSummary(totalAmount = 4300000, actualAmount = 2850000)
+        assertEquals(28.5, report.laborPercent(10000000)!!, 0.001)
+        assertEquals(null, report.laborPercent(0))
+        assertEquals(null, PayrollSummary().laborPercent(100))
+    }
+
     @Test
     fun attachmentPreviewUsesPowerOfTwoSampling() {
         assertEquals(1, previewSampleSize(1024))

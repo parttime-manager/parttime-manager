@@ -12,3 +12,4 @@
 | [API](api/) | [REST API 계약](api/README.md) |
 | [설계 결정](decisions/) | [결정 기록 안내](decisions/README.md) |
 | [운영](operations/) | [배포와 운영](operations/deploy.md) |
+| [산학협력](industry/) | [현장 문제와 인터뷰](industry/problem-definition.md) · [요구 추적](industry/requirements-trace.md) · [실증](industry/field-validation.md) · [멘토링](industry/mentoring.md) · [직무 역량](industry/learning-outcomes.md) |

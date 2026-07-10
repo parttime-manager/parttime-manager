@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -18,10 +18,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.ptmanageremployer.data.Extras
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.shiftTitle
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.SwapRequestDto
 import kotlinx.coroutines.CancellationException
 
@@ -38,7 +34,7 @@ class SwapDoneActivity : ComponentActivity() {
             var loaded by remember { mutableStateOf(false) }
 
             LaunchedEffect(resumeTick) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     pending = emptyList()
                     done = emptyList()
@@ -46,7 +42,7 @@ class SwapDoneActivity : ComponentActivity() {
                     return@LaunchedEffect
                 }
                 try {
-                    val all = Network.api.getSwapRequests(workplaceId, view = "all")
+                    val all = AppDeps.swaps.getSwapRequests(workplaceId, view = "all")
                     pending = all.filter { it.status == "PENDING" }
                     done = all.filter { it.status == "APPROVED" || it.status == "REJECTED" }
                     loaded = true

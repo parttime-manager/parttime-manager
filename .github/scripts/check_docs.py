@@ -21,7 +21,7 @@ AGENTS_BLOCK = """\
 [문서 목차](docs/README.md)에서 작업에 필요한 자료를 찾고, 문서를 수정할 때는 [작성·관리 기준](docs/development/documentation.md)을 따른다."""
 
 AGENT_SECTIONS = ("프로젝트 범위", "작업별 참고 문서", "변경 규칙", "실행과 검증", "완료 기준")
-CATEGORIES = ("architecture", "development", "features", "api", "decisions", "operations")
+CATEGORIES = ("architecture", "development", "features", "api", "decisions", "operations", "industry")
 README_BLOCK = "[프로젝트 문서 목차](docs/README.md)에서 설계, 개발과 검증, 기능, API, 설계 결정, 운영 자료를 찾을 수 있다."
 
 SKIP_DIRS = {".git", "node_modules", ".venv", "venv", ".runtime", ".pytest_cache", "build",

@@ -221,6 +221,24 @@
         "required" : [ "name" ],
         "type" : "object"
       },
+      "DailyLabor" : {
+        "properties" : {
+          "amount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "date" : {
+            "format" : "date",
+            "type" : "string"
+          },
+          "minutes" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "amount", "date", "minutes" ],
+        "type" : "object"
+      },
       "DecisionRequest" : {
         "properties" : {
           "decision" : {
@@ -585,6 +603,16 @@
       },
       "PayrollSummary" : {
         "properties" : {
+          "actualAmount" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "daily" : {
+            "items" : {
+              "$ref" : "#/components/schemas/DailyLabor"
+            },
+            "type" : "array"
+          },
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/PayrollItem"
@@ -603,7 +631,48 @@
             "type" : "string"
           }
         },
-        "required" : [ "items", "totalAmount", "workplaceId", "yearMonth" ],
+        "required" : [ "actualAmount", "daily", "items", "totalAmount", "workplaceId", "yearMonth" ],
+        "type" : "object"
+      },
+      "PlanInput" : {
+        "properties" : {
+          "entries" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "entries", "revision" ],
+        "type" : "object"
+      },
+      "PlanView" : {
+        "properties" : {
+          "availability" : {
+            "additionalProperties" : {
+              "additionalProperties" : {
+                "type" : "string"
+              },
+              "type" : "object"
+            },
+            "type" : "object"
+          },
+          "entries" : {
+            "additionalProperties" : {
+              "type" : "string"
+            },
+            "type" : "object"
+          },
+          "revision" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "required" : [ "availability", "entries", "revision" ],
         "type" : "object"
       },
       "QrTokenResponse" : {
@@ -685,6 +754,10 @@
           "published" : {
             "type" : "boolean"
           },
+          "scheduleChanges" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
           "startTime" : {
             "format" : "time-local",
             "type" : "string"
@@ -705,7 +778,7 @@
             "type" : [ "string", "null" ]
           }
         },
-        "required" : [ "attendanceStatus", "employeeId", "endTime", "published", "startTime", "workDate", "workplaceId" ],
+        "required" : [ "attendanceStatus", "employeeId", "endTime", "published", "scheduleChanges", "startTime", "workDate", "workplaceId" ],
         "type" : "object"
       },
       "SignupRequest" : {
@@ -2838,6 +2911,182 @@
               "*/*" : {
                 "schema" : {
                   "$ref" : "#/components/schemas/MyPayrollSummary"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "잘못된 요청 / 검증 실패 (VALIDATION_FAILED·BAD_REQUEST)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "인증 필요 또는 토큰 만료"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "권한 없음 (역할·소속 매장 불일치)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "리소스를 찾을 수 없음"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "충돌 (중복·이미 처리됨 등)"
+          }
+        },
+        "tags" : [ "payroll-controller" ]
+      }
+    },
+    "/api/payroll/plan" : {
+      "get" : {
+        "operationId" : "plan",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "workplaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearMonth",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanView"
+                }
+              }
+            },
+            "description" : "OK"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "잘못된 요청 / 검증 실패 (VALIDATION_FAILED·BAD_REQUEST)"
+          },
+          "401" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "인증 필요 또는 토큰 만료"
+          },
+          "403" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "권한 없음 (역할·소속 매장 불일치)"
+          },
+          "404" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "리소스를 찾을 수 없음"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ApiError"
+                }
+              }
+            },
+            "description" : "충돌 (중복·이미 처리됨 등)"
+          }
+        },
+        "tags" : [ "payroll-controller" ]
+      },
+      "put" : {
+        "operationId" : "savePlan",
+        "parameters" : [ {
+          "in" : "query",
+          "name" : "workplaceId",
+          "required" : true,
+          "schema" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        }, {
+          "in" : "query",
+          "name" : "yearMonth",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/PlanInput"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "*/*" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PlanView"
                 }
               }
             },

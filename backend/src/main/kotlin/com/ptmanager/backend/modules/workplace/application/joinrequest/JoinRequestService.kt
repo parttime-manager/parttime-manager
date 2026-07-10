@@ -7,8 +7,8 @@ import com.ptmanager.backend.modules.identity.api.Accounts
 import com.ptmanager.backend.modules.identity.api.WorkplaceAccessGuard
 import com.ptmanager.backend.modules.notification.api.NotificationType
 import com.ptmanager.backend.modules.notification.api.Notifications
-import com.ptmanager.backend.modules.workplace.adapter.out.persistence.JoinRequestRepository
-import com.ptmanager.backend.modules.workplace.adapter.out.persistence.WorkplaceRepository
+import com.ptmanager.backend.modules.workplace.application.port.out.JoinRequestPort
+import com.ptmanager.backend.modules.workplace.application.port.out.WorkplacePort
 import com.ptmanager.backend.modules.workplace.domain.JoinRequest
 import com.ptmanager.backend.modules.workplace.domain.JoinRequestStatus
 import java.util.NoSuchElementException
@@ -17,8 +17,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class JoinRequestService(
-    private val joinRequestRepository: JoinRequestRepository,
-    private val workplaceRepository: WorkplaceRepository,
+    private val joinRequestRepository: JoinRequestPort,
+    private val workplaceRepository: WorkplacePort,
     private val accounts: Accounts,
     private val notificationService: Notifications,
     private val accessGuard: WorkplaceAccessGuard,

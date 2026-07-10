@@ -46,15 +46,25 @@ class LaborCostService(
         val ids = records.keys + accounts.members(workplaceId, UserRole.EMPLOYEE).map { it.id!! }
         val users = accounts.profiles(ids).associateBy { it.id }
         val rates = accounts.wages(workplaceId, ids)
+        val daily = sortedMapOf<LocalDate, DailyLabor>()
         val employees = ids.map { id ->
             val user = users[id]
             val wage = user?.hourlyWage ?: 0
             val shifts = records[id].orEmpty()
-            val cost = shifts.sumOf { WorkCore.pay(actualOrScheduledMinutes(it), rates[id].wageOn(it.workDate, wage)) }
+            val cost = shifts.sumOf { shift ->
+                val pay = WorkCore.pay(actualOrScheduledMinutes(shift), rates[id].wageOn(shift.workDate, wage))
+                if (shift.checkedInAt != null && shift.checkedOutAt?.isAfter(shift.checkedInAt) == true) {
+                    val date = shift.workDate
+                    val prior = daily[date] ?: DailyLabor(date, 0, 0)
+                    daily[date] = DailyLabor(date, prior.minutes + actualOrScheduledMinutes(shift), prior.amount + pay)
+                }
+                pay
+            }
             EmployeeCost(id, user?.name ?: "(unknown)", shifts.sumOf { actualOrScheduledMinutes(it) }, wage, cost)
         }
 
-        return LaborCostReport(workplaceId, from, to, employees.sumOf { it.cost }, employees)
+        return LaborCostReport(workplaceId, from, to, employees.sumOf { it.cost }, employees,
+            daily.values.sumOf { it.amount }, daily.values.toList())
     }
 
     /**

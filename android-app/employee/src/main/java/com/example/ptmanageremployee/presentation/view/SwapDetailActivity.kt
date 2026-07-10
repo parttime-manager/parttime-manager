@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -25,10 +25,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.shiftTimeRange
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.SwapRequestDetailDto
 import com.example.ptmanageremployee.domain.model.conflictsWith
 import kotlinx.coroutines.CancellationException
@@ -54,7 +50,7 @@ class SwapDetailActivity : ComponentActivity() {
 
             LaunchedEffect(swapRequestId, reloadTick) {
                 try {
-                    detail = Network.api.getSwapRequest(swapRequestId)
+                    detail = AppDeps.swaps.getSwapRequest(swapRequestId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
@@ -64,7 +60,7 @@ class SwapDetailActivity : ComponentActivity() {
             }
 
             val current = detail
-            val myId = TokenStore.userId
+            val myId = AppDeps.session.userId
             val alreadyApplied = current?.applications?.any { it.applicantId == myId } == true
             val isMine = current?.requesterId == myId
             val showActionBar = current != null && current.status == "PENDING" && !isMine
@@ -87,7 +83,7 @@ class SwapDetailActivity : ComponentActivity() {
                                             val shift = current?.shift
                                             val date = shift?.workDate?.let { LocalDate.parse(it) }
                                             if (date != null) {
-                                                val assigned = Network.api.getShifts(
+                                                val assigned = AppDeps.shifts.getShifts(
                                                     employeeId = "me",
                                                     from = date.minusDays(1).toString(),
                                                     to = date.plusDays(1).toString(),
@@ -98,7 +94,7 @@ class SwapDetailActivity : ComponentActivity() {
                                                     return@launch
                                                 }
                                             }
-                                            Network.api.applyToSwap(swapRequestId)
+                                            AppDeps.swaps.applyToSwap(swapRequestId)
                                             toast("대타에 지원했어요")
                                             reloadTick++
                                         } catch (cancelled: CancellationException) {

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,9 +25,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.ptmanageremployer.R
-import com.example.ptmanageremployer.data.Extras
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.NoticeDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -45,14 +42,14 @@ class NoticeListActivity : ComponentActivity() {
             var deleteTarget by remember { mutableStateOf<NoticeDto?>(null) }
 
             LaunchedEffect(resumeTick, reloadTick) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     notices = emptyList()
                     loaded = true
                     return@LaunchedEffect
                 }
                 try {
-                    notices = Network.api.getNotices(workplaceId, page = 0, size = 50).content
+                    notices = AppDeps.notices.getNotices(workplaceId, page = 0, size = 50).content
                     loaded = true
                 } catch (cancelled: CancellationException) {
                     throw cancelled
@@ -71,7 +68,7 @@ class NoticeListActivity : ComponentActivity() {
                     onConfirm = {
                         scope.launch {
                             try {
-                                Network.api.deleteNotice(target.id)
+                                AppDeps.notices.deleteNotice(target.id)
                                 toast("공지를 삭제했어요")
                                 reloadTick++
                             } catch (cancelled: CancellationException) {

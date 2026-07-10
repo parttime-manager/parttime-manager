@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.app.DownloadManager
 import android.content.Context
 import android.graphics.Bitmap
@@ -40,18 +40,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.ptmanagercommon.BuildConfig
-import com.example.ptmanagercommon.data.Extras
-import com.example.ptmanagercommon.data.noticeDetailMeta
-import com.example.ptmanagercommon.data.toUserMessage
 import com.example.ptmanagercommon.domain.model.NoticeAttachmentDto
 import com.example.ptmanagercommon.domain.model.NoticeDto
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
-import okhttp3.Request
-
-private val previewClient by lazy { OkHttpClient.Builder().followRedirects(false).build() }
 
 internal fun previewSampleSize(longest: Int): Int {
     var sample = 1
@@ -79,7 +72,7 @@ class NoticeDetailActivity : ComponentActivity() {
             LaunchedEffect(noticeId) {
                 if (noticeId <= 0) return@LaunchedEffect
                 try {
-                    notice = Network.api.getNotice(noticeId)
+                    notice = AppDeps.notices.getNotice(noticeId)
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (e: Exception) {
@@ -210,20 +203,14 @@ private fun AttachmentRow(
         if (!isImage) return@LaunchedEffect
         bitmap = withContext(Dispatchers.IO) {
             runCatching {
-                val request = Request.Builder().url(fileUrl).build()
-                previewClient.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) return@use null
-                    val input = response.body?.byteStream()?.buffered() ?: return@use null
-                    input.mark(256 * 1024)
-                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-                    BitmapFactory.decodeStream(input, null, bounds)
-                    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@use null
-                    input.reset()
-                    val options = BitmapFactory.Options().apply {
-                        inSampleSize = previewSampleSize(maxOf(bounds.outWidth, bounds.outHeight))
-                    }
-                    BitmapFactory.decodeStream(input, null, options)
+                val bytes = AppDeps.notices.fetchPreviewBytes(fileUrl) ?: return@runCatching null
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return@runCatching null
+                val options = BitmapFactory.Options().apply {
+                    inSampleSize = previewSampleSize(maxOf(bounds.outWidth, bounds.outHeight))
                 }
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
             }.getOrNull()
         }
     }

@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -20,11 +20,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.shiftTitle
-import com.example.ptmanageremployee.data.swapStatusLabel
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.SwapApplicationDto
 import com.example.ptmanageremployee.domain.model.SwapRequestDto
 import kotlinx.coroutines.CancellationException
@@ -49,7 +44,7 @@ class SwapListActivity : ComponentActivity() {
             var loaded by remember { mutableStateOf(false) }
 
             LaunchedEffect(selectedTab, resumeTick) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     requests = emptyList()
                     applications = emptyList()
@@ -58,9 +53,9 @@ class SwapListActivity : ComponentActivity() {
                 }
                 try {
                     when (selectedTab) {
-                        Tab.OPEN -> requests = Network.api.getSwapRequests(workplaceId, view = "open")
-                        Tab.MINE -> requests = Network.api.getSwapRequests(workplaceId, view = "mine")
-                        Tab.APPLIED -> applications = Network.api.getMySwapApplications()
+                        Tab.OPEN -> requests = AppDeps.swaps.getSwapRequests(workplaceId, view = "open")
+                        Tab.MINE -> requests = AppDeps.swaps.getSwapRequests(workplaceId, view = "mine")
+                        Tab.APPLIED -> applications = AppDeps.swaps.getMySwapApplications()
                     }
                     loaded = true
                 } catch (cancelled: CancellationException) {

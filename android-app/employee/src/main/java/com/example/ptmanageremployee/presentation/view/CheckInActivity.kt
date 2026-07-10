@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -33,9 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployee.data.Extras
-import com.example.ptmanageremployee.data.shiftTimeRange
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.CheckInRequest
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
@@ -72,7 +69,7 @@ class CheckInActivity : ComponentActivity() {
                 loading = true
                 shiftLoaded = false
                 try {
-                    val shift = Network.api.getShift(shiftId)
+                    val shift = AppDeps.shifts.getShift(shiftId)
                     shiftLabel = "${shift.workDate ?: ""} · ${shiftTimeRange(shift.startTime, shift.endTime)} 근무"
                     workplaceName = shift.workplaceName.orEmpty()
                     mode = when {
@@ -101,10 +98,10 @@ class CheckInActivity : ComponentActivity() {
                 scope.launch {
                     try {
                         if (mode == Mode.CHECK_IN) {
-                            Network.api.checkIn(shiftId, CheckInRequest(qrToken = token))
+                            AppDeps.shifts.checkIn(shiftId, CheckInRequest(qrToken = token))
                             toast("출근 처리되었습니다")
                         } else {
-                            Network.api.checkOut(shiftId, CheckInRequest(qrToken = token))
+                            AppDeps.shifts.checkOut(shiftId, CheckInRequest(qrToken = token))
                             toast("퇴근 처리되었습니다")
                         }
                         reloadTick++

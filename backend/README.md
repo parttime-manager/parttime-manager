@@ -53,7 +53,7 @@ JDK 21(`JAVA_HOME`)만 준비하면 됩니다. 공통 계산 모듈 `shared/`는
 ./gradlew exportOpenApi   # API 변경 시 docs/api/openapi.json 스냅샷 갱신
 ```
 
-Docker가 실행 중인 환경(CI 포함)에서는 `PostgresFlywayIntegrationTest`가 Testcontainers PostgreSQL 18.7 컨테이너에 Flyway V1~V7 마이그레이션과 JPA 스키마 검증을 자동 실행합니다. CI 설정은 [CI 워크플로](../.github/workflows/backend.yml)를 따릅니다.
+Docker가 실행 중인 환경(CI 포함)에서는 `PostgresFlywayIntegrationTest`가 Testcontainers PostgreSQL 18.7 컨테이너에 Flyway V1~V9 마이그레이션과 JPA 스키마 검증을 자동 실행합니다. CI 설정은 [CI 워크플로](../.github/workflows/backend.yml)를 따릅니다.
 
 ## 관련 문서
 

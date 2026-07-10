@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,7 +28,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ptmanageremployee.R
-import com.example.ptmanageremployee.data.TokenStore
 import kotlinx.coroutines.launch
 
 object EmployeeTabRoute {
@@ -51,10 +50,10 @@ class MainActivity : ComponentActivity() {
             var hasUnreadNotice by remember { mutableStateOf(false) }
 
             LaunchedEffect(Unit) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId > 0) {
                     hasUnreadNotice = runCatching {
-                        Network.api.getNoticeUnread(workplaceId).hasUnread
+                        AppDeps.notices.getNoticeUnread(workplaceId).hasUnread
                     }.getOrDefault(false)
                 }
             }
@@ -134,8 +133,8 @@ class MainActivity : ComponentActivity() {
      */
     private fun syncMembership() {
         lifecycleScope.launch {
-            val user = runCatching { Network.api.me() }.getOrNull() ?: return@launch
-            TokenStore.updateUser(user)
+            val user = runCatching { AppDeps.auth.me() }.getOrNull() ?: return@launch
+            AppDeps.session.updateUser(user)
             if (user.workplaceId == null) {
                 toast("매장에서 내보내졌어요. 다시 매장에 참여해 주세요.", long = true)
                 startActivity(

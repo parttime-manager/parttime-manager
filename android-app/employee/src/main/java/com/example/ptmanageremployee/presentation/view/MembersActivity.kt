@@ -1,6 +1,6 @@
 package com.example.ptmanageremployee.presentation.view
 
-import com.example.ptmanageremployee.data.Network
+import com.example.ptmanageremployee.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -19,8 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployee.data.TokenStore
-import com.example.ptmanageremployee.data.toUserMessage
 import com.example.ptmanageremployee.domain.model.UserDto
 import kotlinx.coroutines.CancellationException
 
@@ -32,13 +30,13 @@ class MembersActivity : ComponentActivity() {
             var headerLabel by remember { mutableStateOf("멤버") }
 
             LaunchedEffect(Unit) {
-                val workplaceId = TokenStore.workplaceId
+                val workplaceId = AppDeps.session.workplaceId
                 if (workplaceId <= 0) {
                     headerLabel = "소속된 매장이 없습니다."
                     return@LaunchedEffect
                 }
                 try {
-                    val loaded = Network.api.getMembers(workplaceId)
+                    val loaded = AppDeps.workplaces.getMembers(workplaceId)
                     members = loaded
                     headerLabel = "멤버 ${loaded.size}명"
                 } catch (cancelled: CancellationException) {
@@ -73,7 +71,7 @@ class MembersActivity : ComponentActivity() {
                     items(members, key = { it.id }) { member ->
                         PtmMemberCard(
                             member = member,
-                            isMe = member.id == TokenStore.userId,
+                            isMe = member.id == AppDeps.session.userId,
                         )
                     }
                 }

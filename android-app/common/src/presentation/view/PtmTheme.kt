@@ -8,10 +8,12 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.ptmanagercommon.R
 
 /**
  * Opaque Liquid / Soft Relief design tokens shared by both Employee and Employer apps.
@@ -19,6 +21,7 @@ import androidx.compose.ui.unit.sp
  */
 object PtmColors {
     val Brand = Color(0xFF024099)
+    val BrandDeep = Color(0xFF102956)
     val BrandBg = Color(0xFFF5F9FF)
     val BrandLight = Color(0xFFEDF4FD)
     val BrandChip = Color(0xFFEAF2FE)
@@ -29,7 +32,7 @@ object PtmColors {
     val TextSecondary = Color(0xFF333D4B)
     val TextTertiary = Color(0xFF596579)
 
-    val SurfaceGray = Color(0xFFF2F4F6)
+    val SurfaceGray = Color(0xFFF3F6FB)
     val White = Color(0xFFFFFFFF)
     val NavSurfaceBottom = Color(0xFFF9FAFC)
     val Border = Color(0xFFD8DFE7)
@@ -86,9 +89,23 @@ private val PtmLightColorScheme = lightColorScheme(
     onError = PtmColors.White,
 )
 
+private val defaultType = Typography()
+private val NanumSquareNeo = FontFamily(
+    Font(R.font.nanum_square_neo_regular, FontWeight.Normal),
+    Font(R.font.nanum_square_neo_bold, FontWeight.Bold),
+)
+
 private val PtmTypography = Typography(
+    displayLarge = defaultType.displayLarge.copy(fontFamily = NanumSquareNeo),
+    displayMedium = defaultType.displayMedium.copy(fontFamily = NanumSquareNeo),
+    displaySmall = defaultType.displaySmall.copy(fontFamily = NanumSquareNeo),
+    headlineLarge = defaultType.headlineLarge.copy(fontFamily = NanumSquareNeo),
+    headlineMedium = defaultType.headlineMedium.copy(fontFamily = NanumSquareNeo),
+    titleSmall = defaultType.titleSmall.copy(fontFamily = NanumSquareNeo),
+    bodySmall = defaultType.bodySmall.copy(fontFamily = NanumSquareNeo),
+    labelSmall = defaultType.labelSmall.copy(fontFamily = NanumSquareNeo),
     headlineSmall = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
         lineHeight = 30.sp,
@@ -96,7 +113,7 @@ private val PtmTypography = Typography(
         color = PtmColors.TextPrimary,
     ),
     titleLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 28.sp,
@@ -104,34 +121,33 @@ private val PtmTypography = Typography(
         color = PtmColors.TextPrimary,
     ),
     titleMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.SemiBold,
         fontSize = 16.sp,
         lineHeight = 22.sp,
         color = PtmColors.TextPrimary,
     ),
     bodyLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.Normal,
         fontSize = 16.sp,
         lineHeight = 24.sp,
-        color = PtmColors.TextSecondary,
     ),
     bodyMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.Normal,
         fontSize = 14.sp,
         lineHeight = 20.sp,
         color = PtmColors.TextSecondary,
     ),
     labelLarge = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.SemiBold,
         fontSize = 15.sp,
         lineHeight = 20.sp,
     ),
     labelMedium = TextStyle(
-        fontFamily = FontFamily.SansSerif,
+        fontFamily = NanumSquareNeo,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp,

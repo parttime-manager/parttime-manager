@@ -1,5 +1,7 @@
 package com.ptmanager.backend.modules.swap.adapter.out.persistence
 
+import com.ptmanager.backend.modules.swap.application.port.out.SwapApplicationPort
+import com.ptmanager.backend.modules.swap.application.port.out.SwapRequestPort
 import com.ptmanager.backend.modules.swap.domain.SwapApplication
 import com.ptmanager.backend.modules.swap.domain.SwapRequest
 import com.ptmanager.backend.modules.swap.domain.SwapRequestStatus
@@ -7,6 +9,7 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Modifying
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
+import org.springframework.stereotype.Component
 
 interface SwapRequestRepository : JpaRepository<SwapRequest, Long> {
 
@@ -48,4 +51,37 @@ interface SwapApplicationRepository : JpaRepository<SwapApplication, Long> {
     fun existsBySwapRequestIdAndApplicantId(swapRequestId: Long, applicantId: Long): Boolean
 
     fun deleteBySwapRequestIdIn(swapRequestIds: Collection<Long>)
+}
+
+@Component
+class SwapRequestPersistenceAdapter(private val repo: SwapRequestRepository) : SwapRequestPort {
+    override fun findById(id: Long) = repo.findById(id)
+    override fun findAllById(ids: Iterable<Long>): List<SwapRequest> = repo.findAllById(ids)
+    override fun save(entity: SwapRequest) = repo.save(entity)
+    override fun deleteAll(entities: Iterable<SwapRequest>) = repo.deleteAll(entities)
+    override fun findByWorkplaceIdOrderByCreatedAtDesc(workplaceId: Long) =
+        repo.findByWorkplaceIdOrderByCreatedAtDesc(workplaceId)
+    override fun findByShiftId(shiftId: Long) = repo.findByShiftId(shiftId)
+    override fun existsByShiftIdAndStatus(shiftId: Long, status: SwapRequestStatus) =
+        repo.existsByShiftIdAndStatus(shiftId, status)
+    override fun markApproved(
+        id: Long,
+        applicantId: Long,
+        newStatus: SwapRequestStatus,
+        expectedStatus: SwapRequestStatus,
+    ) = repo.markApproved(id, applicantId, newStatus, expectedStatus)
+    override fun markStatus(id: Long, newStatus: SwapRequestStatus, expectedStatus: SwapRequestStatus) =
+        repo.markStatus(id, newStatus, expectedStatus)
+}
+
+@Component
+class SwapApplicationPersistenceAdapter(private val repo: SwapApplicationRepository) : SwapApplicationPort {
+    override fun save(entity: SwapApplication) = repo.save(entity)
+    override fun findBySwapRequestId(swapRequestId: Long) = repo.findBySwapRequestId(swapRequestId)
+    override fun findByApplicantIdOrderByCreatedAtDesc(applicantId: Long) =
+        repo.findByApplicantIdOrderByCreatedAtDesc(applicantId)
+    override fun existsBySwapRequestIdAndApplicantId(swapRequestId: Long, applicantId: Long) =
+        repo.existsBySwapRequestIdAndApplicantId(swapRequestId, applicantId)
+    override fun deleteBySwapRequestIdIn(swapRequestIds: Collection<Long>) =
+        repo.deleteBySwapRequestIdIn(swapRequestIds)
 }

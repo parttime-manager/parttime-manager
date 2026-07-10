@@ -101,6 +101,7 @@ def commonSources = tasks.register('generateCommonSources', Sync) {
 android.sourceSets.main {
     kotlin.srcDir(layout.buildDirectory.dir('generated/ptmCommon/main').get().asFile)
     res.srcDir(new File(commonDir, 'res'))
+    assets.srcDir(new File(commonDir, 'assets'))
 }
 tasks.named('preBuild') { dependsOn commonSources }
 tasks.configureEach { if (name.startsWith('compile')) dependsOn commonSources }

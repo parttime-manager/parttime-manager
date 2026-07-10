@@ -3,8 +3,8 @@ package com.ptmanager.backend.modules.identity.application
 import com.ptmanager.backend.common.BusinessError
 import com.ptmanager.backend.common.BusinessException
 import com.ptmanager.backend.modules.identity.api.WorkplaceAccessGuard
-import com.ptmanager.backend.modules.identity.adapter.out.persistence.UserRepository
-import com.ptmanager.backend.modules.identity.adapter.out.security.SecurityCurrentUser
+import com.ptmanager.backend.modules.identity.application.port.out.UserPort
+import com.ptmanager.backend.modules.identity.application.port.out.CurrentUserProvider
 import org.springframework.stereotype.Component
 
 /**
@@ -15,8 +15,8 @@ import org.springframework.stereotype.Component
  */
 @Component
 class MemberAccess(
-    private val currentUser: SecurityCurrentUser,
-    private val userRepository: UserRepository,
+    private val currentUser: CurrentUserProvider,
+    private val userRepository: UserPort,
 ) : WorkplaceAccessGuard {
 
     override fun currentUserId(): Long = currentUser.userId()

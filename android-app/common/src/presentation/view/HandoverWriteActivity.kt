@@ -1,6 +1,6 @@
 package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.data.Network
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.Arrangement
@@ -25,8 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanagercommon.data.TokenStore
-import com.example.ptmanagercommon.data.toUserMessage
 import com.example.ptmanagercommon.domain.model.CreateHandoverRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -68,7 +66,7 @@ class HandoverWriteActivity : ComponentActivity() {
                                     toast("내용을 입력해 주세요.")
                                     return@PtmPrimaryButton
                                 }
-                                val workplaceId = TokenStore.workplaceId
+                                val workplaceId = AppDeps.session.workplaceId
                                 if (workplaceId <= 0) {
                                     toast("소속 매장이 없습니다.")
                                     return@PtmPrimaryButton
@@ -76,7 +74,7 @@ class HandoverWriteActivity : ComponentActivity() {
                                 submitting = true
                                 scope.launch {
                                     try {
-                                        Network.api.createHandover(
+                                        AppDeps.handovers.createHandover(
                                             CreateHandoverRequest(
                                                 workplaceId = workplaceId,
                                                 category = selectedCategory,

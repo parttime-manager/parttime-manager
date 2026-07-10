@@ -24,14 +24,12 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.example.ptmanagercommon.data.Network
-import com.example.ptmanagercommon.data.dateTimeLabel
-import com.example.ptmanagercommon.data.toUserMessage
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import com.example.ptmanagercommon.presentation.viewmodel.NotificationsViewModel
 
 class NotificationActivity : ComponentActivity() {
     private val model by lazy {
-        ViewModelProvider(this, viewModelFactory { initializer { NotificationsViewModel(Network.api) } })[NotificationsViewModel::class.java]
+        ViewModelProvider(this, viewModelFactory { initializer { NotificationsViewModel(AppDeps.notifications) } })[NotificationsViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

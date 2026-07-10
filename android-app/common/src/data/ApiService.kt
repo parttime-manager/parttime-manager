@@ -6,6 +6,12 @@ import retrofit2.http.*
 
 /** Each app exposes its UI actions; the server enforces role and workplace access. */
 interface ApiService {
+    @GET("api/payroll/plan")
+    suspend fun plan(@Query("workplaceId") store: Long, @Query("yearMonth") month: String): PlanView
+
+    @PUT("api/payroll/plan")
+    suspend fun savePlan(@Query("workplaceId") store: Long, @Query("yearMonth") month: String, @Body input: PlanInput): PlanView
+
     @POST("api/auth/signup")
     suspend fun signup(@Body body: SignupRequest): TokenResponse
 

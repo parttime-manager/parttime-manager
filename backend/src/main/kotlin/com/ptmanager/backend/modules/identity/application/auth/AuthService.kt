@@ -5,8 +5,8 @@ import com.ptmanager.backend.common.BusinessException
 import com.ptmanager.backend.common.orNotFound
 import com.ptmanager.backend.modules.identity.api.UserResponse
 import com.ptmanager.backend.modules.identity.api.UserRole
-import com.ptmanager.backend.modules.identity.adapter.out.persistence.UserRepository
-import com.ptmanager.backend.modules.identity.adapter.out.security.JwtTokenProvider
+import com.ptmanager.backend.modules.identity.application.port.out.UserPort
+import com.ptmanager.backend.modules.identity.application.port.out.TokenProvider
 import com.ptmanager.backend.modules.identity.application.user.from
 import com.ptmanager.backend.modules.identity.domain.User
 import com.ptmanager.backend.modules.notification.api.Preferences
@@ -16,10 +16,10 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class AuthService(
-    private val userRepository: UserRepository,
+    private val userRepository: UserPort,
     private val preferences: Preferences,
     private val passwordEncoder: PasswordEncoder,
-    private val jwtTokenProvider: JwtTokenProvider,
+    private val jwtTokenProvider: TokenProvider,
 ) {
 
     @Transactional

@@ -1,8 +1,8 @@
 package com.ptmanager.backend.modules.notification.application.preferences
 
 import com.ptmanager.backend.modules.notification.api.*
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.DeviceTokenRepository
-import com.ptmanager.backend.modules.notification.adapter.out.persistence.NotificationSettingRepository
+import com.ptmanager.backend.modules.notification.application.port.out.DeviceTokenPort
+import com.ptmanager.backend.modules.notification.application.port.out.NotificationSettingPort
 import com.ptmanager.backend.modules.notification.domain.DeviceToken
 import com.ptmanager.backend.modules.notification.domain.NotificationSetting
 import java.util.NoSuchElementException
@@ -27,8 +27,8 @@ internal fun NotificationSettingResponse.Companion.from(entity: NotificationSett
 
 @Service
 class PreferenceService(
-    private val notificationSettingRepository: NotificationSettingRepository,
-    private val deviceTokenRepository: DeviceTokenRepository,
+    private val notificationSettingRepository: NotificationSettingPort,
+    private val deviceTokenRepository: DeviceTokenPort,
 ) : Preferences {
     @Transactional
     override fun forgetDevice(userId: Long, token: String) {

@@ -91,6 +91,9 @@ class LaborCostServiceTest {
 
         assertEquals(2190L, report.employees.first().totalMinutes)
         assertEquals(365000L, report.totalCost)
+        assertEquals(15000L, report.actualCost)
+        assertEquals(90L, report.daily.single().minutes)
+        assertEquals(15000L, report.daily.single().amount)
         assertEquals(listOf(365000L, 0L, 0L, 0L), service.weeklyTotals(1L, month).map { it.amount })
     }
 

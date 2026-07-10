@@ -3,8 +3,8 @@ package com.ptmanager.backend.modules.notice.application
 import com.ptmanager.backend.common.orNotFound
 import com.ptmanager.backend.modules.identity.api.Accounts
 import com.ptmanager.backend.modules.identity.api.WorkplaceAccessGuard
-import com.ptmanager.backend.modules.notice.adapter.out.persistence.NoticeAttachmentRepository
-import com.ptmanager.backend.modules.notice.adapter.out.persistence.NoticeRepository
+import com.ptmanager.backend.modules.notice.application.port.out.NoticeAttachmentPort
+import com.ptmanager.backend.modules.notice.application.port.out.NoticePort
 import com.ptmanager.backend.modules.notice.application.port.out.StorageService
 import com.ptmanager.backend.modules.notice.domain.Notice
 import com.ptmanager.backend.modules.notice.domain.NoticeAttachment
@@ -18,8 +18,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class NoticeService(
-    private val noticeRepository: NoticeRepository,
-    private val noticeAttachmentRepository: NoticeAttachmentRepository,
+    private val noticeRepository: NoticePort,
+    private val noticeAttachmentRepository: NoticeAttachmentPort,
     private val accounts: Accounts,
     private val notificationService: Notifications,
     private val storageService: StorageService,

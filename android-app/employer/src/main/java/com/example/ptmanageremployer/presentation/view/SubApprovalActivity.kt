@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.clickable
@@ -29,10 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.Extras
-import com.example.ptmanageremployer.data.shiftTimeRange
-import com.example.ptmanageremployer.data.swapStatusLabel
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.ApproveSwapRequest
 import com.example.ptmanageremployer.domain.model.SwapRequestDetailDto
 import kotlinx.coroutines.CancellationException
@@ -52,7 +48,7 @@ class SubApprovalActivity : ComponentActivity() {
             LaunchedEffect(swapRequestId) {
                 if (swapRequestId <= 0) return@LaunchedEffect
                 try {
-                    val loaded = Network.api.getSwapRequest(swapRequestId)
+                    val loaded = AppDeps.swaps.getSwapRequest(swapRequestId)
                     detail = loaded
                     selectedApplicantId = loaded.applications?.firstOrNull()?.applicantId
                 } catch (cancelled: CancellationException) {
@@ -80,7 +76,7 @@ class SubApprovalActivity : ComponentActivity() {
                                     submitting = true
                                     scope.launch {
                                         try {
-                                            Network.api.rejectSwap(swapRequestId)
+                                            AppDeps.swaps.rejectSwap(swapRequestId)
                                             toast("대타요청을 거절했어요")
                                             finish()
                                         } catch (cancelled: CancellationException) {
@@ -105,7 +101,7 @@ class SubApprovalActivity : ComponentActivity() {
                                     submitting = true
                                     scope.launch {
                                         try {
-                                            Network.api.approveSwap(swapRequestId, ApproveSwapRequest(applicantId))
+                                            AppDeps.swaps.approveSwap(swapRequestId, ApproveSwapRequest(applicantId))
                                             toast("대타요청을 승인했어요")
                                             finish()
                                         } catch (cancelled: CancellationException) {

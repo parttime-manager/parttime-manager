@@ -3,10 +3,10 @@ package com.ptmanager.backend.modules.shift.application
 import com.ptmanager.backend.common.BusinessError
 import com.ptmanager.backend.common.BusinessException
 import com.ptmanager.backend.common.orNotFound
-import com.ptmanager.backend.modules.shift.adapter.out.persistence.AttendanceCorrectionRepository
+import com.ptmanager.backend.modules.shift.application.port.out.AttendanceCorrectionPort
 import com.ptmanager.backend.modules.shift.api.ShiftResponse
 import com.ptmanager.backend.modules.shift.api.Shifts
-import com.ptmanager.backend.modules.shift.adapter.out.persistence.ShiftRepository
+import com.ptmanager.backend.modules.shift.application.port.out.ShiftPort
 import com.ptmanager.backend.modules.shift.domain.Shift
 import java.time.LocalDate
 import org.springframework.stereotype.Service
@@ -15,8 +15,8 @@ import org.springframework.transaction.annotation.Transactional
 
 @Service
 class ShiftAssignments(
-    private val shifts: ShiftRepository,
-    private val corrections: AttendanceCorrectionRepository,
+    private val shifts: ShiftPort,
+    private val corrections: AttendanceCorrectionPort,
 ) : Shifts {
     override fun find(id: Long) = shifts.findById(id).orElse(null)?.takeIf { it.published }?.let { ShiftResponse.from(it, null) }
 
@@ -38,7 +38,9 @@ class ShiftAssignments(
 
     @Transactional(propagation = Propagation.MANDATORY)
     override fun reassign(id: Long, employeeId: Long) {
-        shifts.findById(id).orNotFound("Shift not found.").employeeId = employeeId
+        val shift = shifts.findById(id).orNotFound("Shift not found.")
+        if (shift.published && shift.employeeId != employeeId) shift.scheduleChanges++
+        shift.employeeId = employeeId
     }
 
     private fun List<Shift>.snapshots() = map { ShiftResponse.from(it, null) }

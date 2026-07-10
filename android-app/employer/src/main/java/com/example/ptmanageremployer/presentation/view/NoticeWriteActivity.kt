@@ -1,5 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -25,15 +26,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ptmanageremployer.data.Network
-import com.example.ptmanageremployer.data.TokenStore
-import com.example.ptmanageremployer.data.toUserMessage
 import com.example.ptmanageremployer.domain.model.CreateNoticeRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
 
 class NoticeWriteActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -54,8 +49,7 @@ class NoticeWriteActivity : ComponentActivity() {
                             ?: throw IllegalStateException("파일을 읽을 수 없습니다.")
                         val name = uri.lastPathSegment?.substringAfterLast('/') ?: "upload"
                         val media = contentResolver.getType(uri)
-                        val part = MultipartBody.Part.createFormData("file", name, bytes.toRequestBody(media?.toMediaTypeOrNull()))
-                        val attachment = Network.api.uploadAttachment(part)
+                        val attachment = AppDeps.notices.uploadAttachment(name, media, bytes)
                         attachment.fileUrl?.let { attachmentUrls.add(it) }
                         attachStatus = "첨부 ${attachmentUrls.size}개"
                     } catch (cancelled: CancellationException) {
@@ -86,7 +80,7 @@ class NoticeWriteActivity : ComponentActivity() {
                                     toast("제목과 내용을 입력해 주세요.")
                                     return@PtmPrimaryButton
                                 }
-                                val workplaceId = TokenStore.workplaceId
+                                val workplaceId = AppDeps.session.workplaceId
                                 if (workplaceId <= 0) {
                                     toast("소속 매장이 없습니다.")
                                     return@PtmPrimaryButton
@@ -94,7 +88,7 @@ class NoticeWriteActivity : ComponentActivity() {
                                 submitting = true
                                 scope.launch {
                                     try {
-                                        Network.api.createNotice(
+                                        AppDeps.notices.createNotice(
                                             CreateNoticeRequest(
                                                 workplaceId = workplaceId,
                                                 title = trimmedTitle,

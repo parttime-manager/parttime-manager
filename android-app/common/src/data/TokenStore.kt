@@ -1,6 +1,7 @@
 package com.example.ptmanagercommon.data
 
 import com.example.ptmanagercommon.domain.model.*
+import com.example.ptmanagercommon.domain.repository.SessionStore
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
@@ -10,7 +11,7 @@ import androidx.security.crypto.MasterKey
 /**
  * JWT 토큰과 로그인한 사용자 기본 정보를 SharedPreferences 에 보관한다.
  */
-object TokenStore {
+object TokenStore : SessionStore {
     private const val PREFS = "ptmanager_auth_secure"
     private const val LEGACY_PREFS = "ptmanager_auth"
     private const val KEY_ACCESS = "access_token"
@@ -46,27 +47,27 @@ object TokenStore {
         get() = prefs.getString(KEY_REFRESH, null)
         set(value) = prefs.edit { putString(KEY_REFRESH, value) }
 
-    val userId: Long
+    override val userId: Long
         get() = prefs.getLong(KEY_USER_ID, -1L)
 
-    val role: String?
+    override val role: String?
         get() = prefs.getString(KEY_ROLE, null)
 
     /** 소속 매장 ID. 사장이 아직 매장을 만들지 않았으면 -1. */
-    val workplaceId: Long
+    override val workplaceId: Long
         get() = prefs.getLong(KEY_WORKPLACE_ID, -1L)
 
-    val name: String?
+    override val name: String?
         get() = prefs.getString(KEY_NAME, null)
 
-    val email: String?
+    override val email: String?
         get() = prefs.getString(KEY_EMAIL, null)
 
-    val isLoggedIn: Boolean
+    override val isLoggedIn: Boolean
         get() = !accessToken.isNullOrBlank()
 
     /** 로그인/회원가입 응답으로 토큰과 사용자 정보를 한꺼번에 저장한다. */
-    fun saveSession(token: TokenResponse) {
+    override fun saveSession(token: TokenResponse) {
         prefs.edit {
             putString(KEY_ACCESS, token.accessToken)
             putString(KEY_REFRESH, token.refreshToken)
@@ -75,7 +76,7 @@ object TokenStore {
     }
 
     /** /api/auth/me 등으로 최신 사용자 정보를 받아 갱신한다. */
-    fun updateUser(user: UserDto) {
+    override fun updateUser(user: UserDto) {
         prefs.edit {
             putLong(KEY_USER_ID, user.id)
             putString(KEY_ROLE, user.role)
@@ -87,11 +88,11 @@ object TokenStore {
     }
 
     /** 매장 생성 후 소속 매장 ID 를 직접 저장한다. */
-    fun setWorkplaceId(id: Long) {
+    override fun setWorkplaceId(id: Long) {
         prefs.edit { putLong(KEY_WORKPLACE_ID, id) }
     }
 
-    fun clear() {
+    override fun clear() {
         prefs.edit { clear() }
     }
 

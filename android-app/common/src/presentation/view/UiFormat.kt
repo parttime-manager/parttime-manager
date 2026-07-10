@@ -1,23 +1,24 @@
-package com.example.ptmanagercommon.data
+package com.example.ptmanagercommon.presentation.view
 
-import com.example.ptmanagercommon.domain.model.*
-import com.example.ptmanagercommon.BuildConfig
-import com.ptmanager.core.WorkCore
+import com.example.ptmanagercommon.domain.model.HandoverDto
+import com.example.ptmanagercommon.domain.model.NoticeDto
+import com.example.ptmanagercommon.domain.model.SwapRequestDto
+import com.example.ptmanagercommon.domain.model.UserDto
+import com.example.ptmanagercommon.domain.repository.AppDeps
 import java.text.NumberFormat
 import java.time.DayOfWeek
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.OffsetDateTime
 import java.time.ZoneId
-import java.time.format.DateTimeParseException
 import java.time.format.TextStyle
 import java.util.Locale
 
 /** Intent 로 화면 간 전달하는 키 모음. */
 object Extras {
+    const val YEAR_MONTH = "extra_year_month"
     const val SHIFT_ID = "extra_shift_id"
     const val NOTICE_ID = "extra_notice_id"
     const val SWAP_REQUEST_ID = "extra_swap_request_id"
@@ -37,9 +38,6 @@ fun handoverCategoryLabel(code: String?): String = when (code) {
     "CUSTOMER" -> "#손님"
     else -> "#기타"
 }
-
-/** 백엔드 인건비 집계와 동일한 주차 버킷: 1–7→0, 8–14→1, 15–21→2, 22–말일→3 */
-fun weekBucketIndex(date: LocalDate): Int = WorkCore.weekBucket(date)
 
 /** 그 날짜가 속한 주(월~일)의 월요일. */
 fun mondayOf(date: LocalDate): LocalDate = date.with(DayOfWeek.MONDAY)
@@ -62,18 +60,6 @@ fun shiftTimeRange(start: String?, end: String?): String {
     val e = end?.take(5).orEmpty()
     return if (s.isBlank() && e.isBlank()) "" else "$s – $e"
 }
-
-/** Missing or malformed API times display as zero. */
-fun shiftMinutes(start: String?, end: String?): Long {
-    if (start == null || end == null) return 0
-    return try {
-        WorkCore.minutes(LocalTime.parse(start), LocalTime.parse(end))
-    } catch (_: DateTimeParseException) {
-        0
-    }
-}
-
-fun ShiftDto.estimatedCost(wage: Int): Long = estimatedPay?.toLong() ?: WorkCore.pay(shiftMinutes(startTime, endTime), wage)
 
 /** ISO 시각(오프셋 유무 모두) → "방금 / N분 전 / N시간 전 / N일 전 / M/d". 파싱 실패 시 "". */
 fun relativeTime(iso: String?): String {
@@ -121,8 +107,6 @@ fun swapStatusLabel(status: String?): String = when (status) {
     else -> status ?: ""
 }
 
-fun shiftHours(start: String?, end: String?): Double = shiftMinutes(start, end) / 60.0
-
 /** 3.5 → "3.5h", 8.0 → "8h" */
 fun hoursLabel(hours: Double): String =
     if (hours % 1.0 == 0.0) "${hours.toInt()}h" else "${Math.round(hours * 10) / 10.0}h"
@@ -157,3 +141,7 @@ fun roleLabel(user: UserDto): String = when (user.role) {
     "EMPLOYEE" -> "알바"
     else -> user.email ?: ""
 }
+
+fun Throwable.toUserMessage(): String = AppDeps.errors.toUserMessage(this)
+
+fun Throwable.isConflict(): Boolean = AppDeps.errors.isConflict(this)

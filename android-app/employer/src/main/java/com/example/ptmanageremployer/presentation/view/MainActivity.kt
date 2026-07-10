@@ -1,6 +1,6 @@
 package com.example.ptmanageremployer.presentation.view
 
-import com.example.ptmanageremployer.data.Network
+import com.example.ptmanageremployer.domain.repository.AppDeps
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
@@ -23,7 +23,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.ptmanageremployer.R
-import com.example.ptmanageremployer.data.TokenStore
 
 object EmployerTabRoute {
     const val HOME = "home"
@@ -44,7 +43,7 @@ class MainActivity : ComponentActivity() {
             val currentRoute = backStackEntry?.destination?.route
 
             LaunchedEffect(Unit) {
-                runCatching { Network.api.me() }.getOrNull()?.let { TokenStore.updateUser(it) }
+                runCatching { AppDeps.auth.me() }.getOrNull()?.let { AppDeps.session.updateUser(it) }
             }
 
             fun navigateTab(route: String) {
